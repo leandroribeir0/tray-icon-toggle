@@ -6,11 +6,13 @@ My hidden icons menu (the `^` next to the clock) kept filling up with icons I ne
 
 ## How it works
 
-Open the hidden icons menu and right-click any empty spot in it. A list of your apps opens above the menu. Turn an app off and its icon leaves the menu right away; turn it back on and it returns. Click anywhere else to close the list.
+Open the hidden icons menu and right-click any empty spot in it. A list of your apps opens next to the menu. Turn an app off and its icon leaves the menu right away; turn it back on and it returns. Click anywhere else to close the list.
 
 The apps you see in the menu at that moment come first, under "Running". Hidden ones stay in that group too, so you can always bring them back. Below them is every other app that has ever put an icon in the tray and is still installed, taken from the history Windows keeps. You can hide one of those before it even starts.
 
 Each app shows up with its real name and icon instead of the tooltip text, since tooltips change all the time ("Connected", "Syncing", and so on). If a name is too long to fit, hover it to read the whole thing.
+
+The "Safely Remove Hardware" and Bluetooth icons are in the list too, on Windows 11 24H2 and newer.
 
 ## A few details
 
