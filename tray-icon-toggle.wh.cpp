@@ -28,8 +28,8 @@ menu, flip a switch, and the icon is gone.
 
 ## How it works
 
-Open the hidden icons menu and right-click any empty spot in it. A list of your
-apps opens next to the menu. Turn an app off and its icon leaves the menu right
+Right-click the `^` and the hidden icons menu opens along with a list of your
+apps. If the menu is already open, you can also right-click any empty spot in it. Turn an app off and its icon leaves the menu right
 away; turn it back on and it returns. Click anywhere else to close the list.
 
 The apps you see in the menu at that moment come first, under "Running". Hidden
@@ -1939,6 +1939,7 @@ WindowState g_w;
 HANDLE g_windowThread;
 DWORD g_windowThreadId;
 std::atomic<HWND> g_hWnd;
+std::atomic<ULONGLONG> g_dismissedAt;  // when a click elsewhere closed the list
 
 float ViewHeight() {
     return std::min(g_w.contentH, g_w.maxViewH);
@@ -2429,7 +2430,8 @@ void Paint(HWND hWnd, HDC hdc) {
 ////////////////////////////////////////////////////////////////////////////////
 // Window: behavior
 
-HWND FindFlyoutWindow(POINT click) {
+// The flyout's window, when it's open.
+HWND FindFlyoutWindow() {
     HWND found = nullptr;
     EnumWindows(
         [](HWND hWnd, LPARAM lParam) -> BOOL {
@@ -2445,16 +2447,23 @@ HWND FindFlyoutWindow(POINT click) {
             return TRUE;
         },
         (LPARAM)&found);
-    if (!found) {
-        // Another window class: the window that got the right-click.
-        HWND root = GetAncestor(WindowFromPoint(click), GA_ROOT);
-        DWORD pid = 0;
-        if (root && GetWindowThreadProcessId(root, &pid) == g_xamlThreadId &&
-            pid == GetCurrentProcessId()) {
-            found = root;
-        }
-    }
     return found;
+}
+
+// The flyout under a right-click in it, whatever its window class.
+HWND FlyoutAt(POINT click) {
+    HWND root = GetAncestor(WindowFromPoint(click), GA_ROOT);
+    DWORD pid = 0;
+    if (!root || GetWindowThreadProcessId(root, &pid) != g_xamlThreadId ||
+        pid != GetCurrentProcessId()) {
+        return nullptr;
+    }
+    WCHAR cls[64]{};
+    GetClassName(root, cls, ARRAYSIZE(cls));
+    // The click may be on the arrow, which is in the taskbar.
+    bool isTaskbar = _wcsicmp(cls, L"Shell_TrayWnd") == 0 ||
+                     _wcsicmp(cls, L"Shell_SecondaryTrayWnd") == 0;
+    return isTaskbar ? nullptr : root;
 }
 
 bool AnyMouseButtonDown() {
@@ -2614,7 +2623,10 @@ void ShowAt(HWND hWnd, POINT pt) {
     ApplyWindowTheme(hWnd);
     // The monitor the window goes to, not the one it was last on. The cursor
     // may be on another one when the flyout was opened by touch.
-    g_w.flyout = FindFlyoutWindow(pt);
+    g_w.flyout = FindFlyoutWindow();
+    if (!g_w.flyout) {
+        g_w.flyout = FlyoutAt(pt);
+    }
     HMONITOR monitor = g_w.flyout
                            ? MonitorFromWindow(g_w.flyout, MONITOR_DEFAULTTONEAREST)
                            : MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
@@ -2652,7 +2664,11 @@ void Watch(HWND hWnd) {
     GetWindowRect(hWnd, &r);
     // Without the flyout's window, only a click elsewhere closes the list.
     bool flyoutClosed = g_w.flyout && !IsWindowVisible(g_w.flyout);
-    if ((pressed && !PtInRect(&r, pt)) || flyoutClosed) {
+    bool dismissed = pressed && !PtInRect(&r, pt);
+    if (dismissed && !g_w.closing) {
+        g_dismissedAt = GetTickCount64();
+    }
+    if (dismissed || flyoutClosed) {
         HideWindow(hWnd);
     } else if (g_w.flyout) {
         AvoidFlyout(hWnd);
@@ -3000,6 +3016,9 @@ void WINAPI NotificationAreaOverflow_Measure_Hook(void* pThis,
     NotificationAreaOverflow_Measure_Original(pThis, availableSize);
 }
 
+// Set while a right-click on the arrow opens the flyout. XAML thread only.
+bool g_openListOnShow;
+
 using OverflowXamlIslandManager_Show_t = void(WINAPI*)(void* pThis,
                                                        POINT pt,
                                                        int inputDeviceKind);
@@ -3012,6 +3031,12 @@ void WINAPI OverflowXamlIslandManager_Show_Hook(void* pThis,
     g_inShow = true;
     OverflowXamlIslandManager_Show_Original(pThis, pt, inputDeviceKind);
     g_inShow = false;
+    // The first time, Windows only starts loading the flyout here and calls
+    // this again once it can be shown.
+    if (g_openListOnShow && !g_unloading && FindFlyoutWindow()) {
+        g_openListOnShow = false;
+        OpenWindow();
+    }
     if (!g_unloading) {
         // New icons get their labels only once laid out: check again then.
         for (UINT ms : {60u, 400u}) {
@@ -3020,6 +3045,53 @@ void WINAPI OverflowXamlIslandManager_Show_Hook(void* pThis,
             }
         }
     }
+}
+
+// Whether the list is open, or was until the press of the current click.
+bool WasListOpen() {
+    HWND hWnd = g_hWnd;
+    return (hWnd && IsWindowVisible(hWnd)) || GetTickCount64() - g_dismissedAt < 500;
+}
+
+using IconClickedEventArgs_get_IsSecondaryAction_t = HRESULT(WINAPI*)(void* pThis,
+                                                                     bool* value);
+IconClickedEventArgs_get_IsSecondaryAction_t
+    IconClickedEventArgs_get_IsSecondaryAction;
+using IconClickedEventArgs_put_IsSecondaryAction_t = HRESULT(WINAPI*)(void* pThis,
+                                                                     bool value);
+IconClickedEventArgs_put_IsSecondaryAction_t
+    IconClickedEventArgs_put_IsSecondaryAction;
+
+// Any click on the arrow. Windows ignores the right button: pass it on as the
+// left one, which opens the flyout, and open the list along with it. With both
+// already open, it closes them, as the left button does.
+using ChevronDataModel_OnIconClicked_t = HRESULT(WINAPI*)(void* pThis, void* args);
+ChevronDataModel_OnIconClicked_t ChevronDataModel_OnIconClicked_Original;
+HRESULT WINAPI ChevronDataModel_OnIconClicked_Hook(void* pThis, void* args) {
+    g_openListOnShow = false;
+    bool secondary = false;
+    if (g_unloading || !args || !IconClickedEventArgs_get_IsSecondaryAction ||
+        !IconClickedEventArgs_put_IsSecondaryAction ||
+        FAILED(IconClickedEventArgs_get_IsSecondaryAction(args, &secondary)) ||
+        !secondary) {
+        return ChevronDataModel_OnIconClicked_Original(pThis, args);
+    }
+
+    bool flyoutOpen = FindFlyoutWindow() != nullptr;
+    bool listOpen = WasListOpen();
+    Wh_Log(L"Right-click on the arrow: flyout=%d list=%d", flyoutOpen, listOpen);
+    if (flyoutOpen && !listOpen) {
+        OpenWindow();
+        return S_OK;
+    }
+    if (!flyoutOpen && listOpen) {
+        return S_OK;  // the press of this click has just closed both
+    }
+    g_openListOnShow = !flyoutOpen;
+    IconClickedEventArgs_put_IsSecondaryAction(args, false);
+    HRESULT hr = ChevronDataModel_OnIconClicked_Original(pThis, args);
+    IconClickedEventArgs_put_IsSecondaryAction(args, true);
+    return hr;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3066,6 +3138,26 @@ bool HookSystemTray(HMODULE module) {
             {LR"(public: __cdecl winrt::impl::consume_Windows_UI_Xaml_IUIElement<struct winrt::SystemTray::NotificationAreaOverflow>::Measure(struct winrt::Windows::Foundation::Size const &)const )"},
             &NotificationAreaOverflow_Measure_Original,
             NotificationAreaOverflow_Measure_Hook,
+        },
+        // Optional: without them, only the flyout's empty area opens the list.
+        {
+            {LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::ChevronSystemTrayIconDataModel2,struct winrt::SystemTray::IIconDataModel>::OnIconClicked(void *))",
+             LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::ChevronSystemTrayIconDataModel,struct winrt::SystemTray::IIconDataModel>::OnIconClicked(void *))"},
+            &ChevronDataModel_OnIconClicked_Original,
+            ChevronDataModel_OnIconClicked_Hook,
+            true,
+        },
+        {
+            {LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::IconClickedEventArgs,struct winrt::SystemTray::IIconClickedEventArgs>::get_IsSecondaryAction(bool *))"},
+            &IconClickedEventArgs_get_IsSecondaryAction,
+            nullptr,
+            true,
+        },
+        {
+            {LR"(public: virtual int __cdecl winrt::impl::produce<struct winrt::SystemTray::implementation::IconClickedEventArgs,struct winrt::SystemTray::IIconClickedEventArgs>::put_IsSecondaryAction(bool))"},
+            &IconClickedEventArgs_put_IsSecondaryAction,
+            nullptr,
+            true,
         },
         // Optional: without them, icons are matched by their tooltip only.
         {

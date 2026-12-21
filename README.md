@@ -6,7 +6,7 @@ My hidden icons menu (the `^` next to the clock) kept filling up with icons I ne
 
 ## How it works
 
-Open the hidden icons menu and right-click any empty spot in it. A list of your apps opens next to the menu. Turn an app off and its icon leaves the menu right away; turn it back on and it returns. Click anywhere else to close the list.
+Right-click the `^` and the hidden icons menu opens along with a list of your apps. If the menu is already open, you can also right-click any empty spot in it. Turn an app off and its icon leaves the menu right away; turn it back on and it returns. Click anywhere else to close the list.
 
 The apps you see in the menu at that moment come first, under "Running". Hidden ones stay in that group too, so you can always bring them back. Below them is every other app that has ever put an icon in the tray and is still installed, taken from the history Windows keeps. You can hide one of those before it even starts.
 
