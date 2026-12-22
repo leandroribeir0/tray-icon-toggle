@@ -38,7 +38,7 @@ not get rid of them, and the Windhawk mod I'd been using for this wanted each
 app's executable name typed into its settings. So I made this: right-click the
 arrow, flip a switch, and the icon is gone.
 
-![Demo](https://raw.githubusercontent.com/LeandroRibeir0/tray-icon-toggle/main/docs/demo.gif)
+![Demo](https://raw.githubusercontent.com/LeandroRibeir0/tray-icon-toggle/main/docs/demo-1.1.gif)
 
 ## How it works
 

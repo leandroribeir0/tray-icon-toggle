@@ -5,303 +5,182 @@
 <title>Tray Icon Toggle demo</title>
 <script src="icons.js"></script>
 <style>
-  html, body { margin: 0; background: #000; overflow: hidden; }
-  body { width: 1600px; height: 1000px; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
-  #view { position: relative; width: 1600px; height: 1000px; overflow: hidden; }
-  #stage { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; transform-origin: 0 0;
-    background:
-      radial-gradient(1100px 700px at 30% 35%, #1f4f9c 0%, rgba(31,79,156,0) 70%),
-      radial-gradient(900px 600px at 78% 70%, #3a2a7a 0%, rgba(58,42,122,0) 70%),
-      linear-gradient(160deg, #0b1630 0%, #0a0f1e 100%); }
-  .icon { position: absolute; }
-  .icon svg { display: block; }
-  #taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: rgba(32,32,32,.92);
-    border-top: 1px solid rgba(255,255,255,.08); }
-  .tb-app { position: absolute; top: 10px; width: 28px; height: 28px; }
-  .tray { position: absolute; top: 16px; width: 16px; height: 16px; color: #fff; }
-  #clock { position: absolute; right: 12px; top: 6px; color: #fff; font-size: 12px; line-height: 18px; text-align: right; }
-  #chevronHover { position: absolute; left: 1400px; top: 956px; width: 28px; height: 40px; border-radius: 4px; background: rgba(255,255,255,.08); }
-  #flyout { position: absolute; background: #2c2c2c; border: 1px solid #3d3d3d; border-radius: 8px;
-    box-shadow: 0 8px 28px rgba(0,0,0,.45); }
-  .fitem { position: absolute; width: 44px; height: 44px; }
-  .fitem .icon { left: 12px; top: 12px; width: 20px; height: 20px; }
-  #mod { position: absolute; width: 320px; background: #2c2c2c; border: 1px solid #3a3a3a; border-radius: 8px;
-    box-shadow: 0 10px 32px rgba(0,0,0,.5); overflow: hidden; color: #fff; }
-  #mod h1 { margin: 0; position: absolute; left: 14px; top: 11px; font-size: 14px; font-weight: 600; }
-  #mod .sub { position: absolute; left: 14px; top: 33px; font-size: 11.5px; color: #a8a8a8; }
-  #list { position: absolute; left: 0; right: 0; top: 62px; overflow: hidden; }
-  .hdr { position: absolute; left: 14px; font-size: 11.5px; font-weight: 600; color: #a8a8a8; height: 26px; display: flex; align-items: flex-end; padding-bottom: 4px; box-sizing: border-box; }
-  .row { position: absolute; left: 6px; right: 6px; height: 40px; border-radius: 6px; }
-  .row .tile { position: absolute; left: 8px; top: 6px; width: 28px; height: 28px; border-radius: 8px; background: #3b3b3b; }
-  .row .tile .icon { left: 5px; top: 5px; width: 18px; height: 18px; }
-  .row .name { position: absolute; left: 46px; top: 0; line-height: 40px; font-size: 13px; }
-  .track { position: absolute; right: 8px; top: 11px; width: 36px; height: 18px; box-sizing: border-box; border-radius: 9px; }
-  .knob { position: absolute; top: 50%; border-radius: 50%; }
-  #thumb { position: absolute; right: 3px; width: 3px; border-radius: 2px; background: rgba(168,168,168,.47); }
-  #cursor { position: absolute; width: 34px; height: 34px; transform-origin: 8px 3px; z-index: 50; }
-  #cursor svg path { fill: #fff; stroke: #000; stroke-width: 1.1px; stroke-linejoin: round; paint-order: stroke; }
-  .ripple { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); z-index: 49; }
-  #badge { position: absolute; z-index: 51; padding: 5px 14px; border-radius: 16px; font-size: 20px !important; background: rgba(76,194,255,.95);
-    color: #001a2a; font-size: 12px; font-weight: 600; white-space: nowrap; }
-  #caption { position: absolute; left: 36px; top: 32px; z-index: 60; padding: 10px 18px;
-    border-radius: 10px; background: rgba(20,20,20,.82); border: 1px solid rgba(255,255,255,.12); color: #fff;
-    font-size: 22px; font-weight: 600; white-space: nowrap; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; background: #000; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #fff; }
+  #view { position: relative; width: 1000px; height: 1000px; overflow: hidden; }
+  #stage { position: absolute; width: 1600px; height: 1000px; transform-origin: 0 0; }
+  /* The visible corner of the desktop, see S below. */
+  #wall { position: absolute; right: 0; bottom: 0; width: calc(1000px / 1.52); height: calc(1000px / 1.52); }
+  .icon { width: 100%; height: 100%; }
+  .icon svg { display: block; width: 100%; height: 100%; }
+  .acrylic { background: rgba(44,44,44,.9); backdrop-filter: blur(30px) saturate(1.6); }
+  #taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; z-index: 5; background: rgba(28,28,28,.84);
+    backdrop-filter: blur(40px) saturate(1.8); border-top: 1px solid rgba(255,255,255,.07); }
+  .app { position: absolute; top: 12px; width: 24px; height: 24px; }
+  .app.run::after { content: ""; position: absolute; left: 9px; bottom: -9px; width: 6px; height: 3px; border-radius: 2px; background: #9a9a9a; }
+  .glyph { position: absolute; top: 16px; width: 16px; font: 16px/16px "Segoe Fluent Icons"; text-align: center; }
+  .hover { position: absolute; top: 4px; height: 40px; border-radius: 4px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+  #clock { position: absolute; right: 16px; top: 8px; font-size: 12px; line-height: 16px; text-align: right; }
+  #flyout { position: absolute; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.36); z-index: 3; }
+  .cell { position: absolute; width: 40px; height: 40px; padding: 11px; }
+  #list { position: absolute; width: 320px; height: 452px; border-radius: 8px; overflow: hidden; z-index: 4; background: #2c2c2c;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 12px 32px rgba(0,0,0,.42); }
+  #list h1 { position: absolute; left: 16px; top: 12px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  #list p { position: absolute; left: 16px; top: 37px; margin: 0; font-size: 11.5px; line-height: 16px; color: #a8a8a8; }
+  #rows { position: absolute; left: 0; right: 0; top: 64px; height: 378px; overflow: hidden; }
+  .head { position: absolute; left: 16px; height: 24px; display: flex; align-items: flex-end; font-size: 11.5px; line-height: 16px; font-weight: 600; color: #a8a8a8; }
+  .row { position: absolute; left: 6px; right: 6px; height: 40px; border-radius: 6px; font-size: 13px; line-height: 40px; }
+  .tile { position: absolute; left: 10px; top: 6px; width: 28px; height: 28px; border-radius: 8px; background: #3b3b3b; padding: 5px; }
+  .row span { position: absolute; left: 48px; }
+  .sw { position: absolute; right: 10px; top: 11px; width: 36px; height: 18px; border-radius: 9px; }
+  .sw i { position: absolute; border-radius: 50%; }
+  #thumb { position: absolute; right: 3px; top: 68px; width: 3px; border-radius: 2px; background: rgba(168,168,168,.47); }
+  .over { position: absolute; z-index: 20; }
+  #cursor { width: 36px; height: 36px; transform-origin: 8px 3px; z-index: 30; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  #cursor path { fill: #fff; stroke: #1b1b1b; stroke-width: 1.2px; stroke-linejoin: round; paint-order: stroke; }
+  .ring { border-radius: 50%; border: 2px solid #fff; }
+  #caption { left: 36px; top: 814px; height: 60px; display: flex; align-items: center; gap: 12px; white-space: nowrap;
+    font: 600 30px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; text-shadow: 0 1px 3px rgba(0,8,32,.5), 0 1px 14px rgba(0,8,32,.75); }
+  #caption .icon { width: 52px; height: 52px; margin-left: -6px; filter: drop-shadow(0 1px 5px rgba(0,8,32,.5)); }
 </style>
 </head>
 <body>
 <div id="view">
   <div id="stage">
+    <img id="wall" src="wall.jpg" alt="">
     <div id="taskbar"></div>
-    <div id="flyout"></div>
-    <div id="mod">
-      <h1>Tray icons</h1>
-      <div class="sub">Turn off to hide from the hidden icons menu</div>
-      <div id="list"></div>
-      <div id="thumb"></div>
-    </div>
+    <div id="flyout" class="acrylic"></div>
+    <div id="list"><h1>Tray icons</h1><p>Turn off to hide from the hidden icons menu</p><div id="rows"></div><div id="thumb"></div></div>
   </div>
-  <div id="cursor"></div>
-  <div id="badge"></div>
-  <div id="caption"></div>
+  <div id="ring" class="over ring"></div>
+  <div id="caption" class="over"></div>
+  <div id="cursor" class="over"></div>
 </div>
 <script>
-const I = (name, color) => {
-  const d = document.createElement('div');
-  d.className = 'icon';
-  d.innerHTML = ICONS[name];
-  if (color) d.style.color = color;
-  return d;
-};
+const $ = id => document.getElementById(id);
+const el = (cls, parent, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; };
+const icon = name => `<div class="icon">${ICONS[name]}</div>`;
+const css = (e, o) => { for (const k in o) e.style[k] = typeof o[k] === 'number' && !/opacity|zoom/i.test(k) ? o[k] + 'px' : o[k]; };
 
-// Scene geometry, in stage pixels.
-const CHEVRON = { x: 1414, y: 976 };
-const CELL = 44, PAD = 8, COLS = 4;
-const FLY = { w: COLS * CELL + PAD * 2, h: 2 * CELL + PAD * 2 };
-FLY.left = CHEVRON.x - FLY.w / 2; FLY.top = 1000 - 48 - 12 - FLY.h;
-const ROW_H = 40, GAP = 2, HDR = 26, SECTION_GAP = 14, VIEW_H = 9 * (ROW_H + GAP);
-const MOD = { w: 320, h: 62 + VIEW_H + 10 };
-MOD.left = FLY.left + FLY.w - MOD.w; MOD.top = FLY.top - 8 - MOD.h;
-const ACCENT = '#4CC2FF';
-
-const flyoutApps = [
-  ['discord', 'logos:discord-icon'], ['spotify', 'logos:spotify-icon'], ['slack', 'logos:slack-icon'],
-  ['onedrive', 'logos:microsoft-onedrive'], ['telegram', 'logos:telegram'], ['dropbox', 'logos:dropbox'],
-  ['zoom', 'logos:zoom-icon'],
-];
-const running = [
-  ['discord', 'Discord', 'logos:discord-icon'], ['dropbox', 'Dropbox', 'logos:dropbox'],
-  ['onedrive', 'Microsoft OneDrive', 'logos:microsoft-onedrive'],
-  ['slack', 'Slack', 'logos:slack-icon'], ['spotify', 'Spotify', 'logos:spotify-icon'],
-  ['telegram', 'Telegram', 'logos:telegram'], ['zoom', 'Zoom Workplace', 'logos:zoom-icon'],
-];
-const others = [
-  ['docker', 'Docker Desktop', 'logos:docker-icon'], ['figma', 'Figma', 'logos:figma'],
-  ['gdrive', 'Google Drive', 'logos:google-drive'], ['m365', 'Microsoft 365', 'logos:microsoft-icon'],
-  ['teams', 'Microsoft Teams', 'logos:microsoft-teams'],
-  ['notion', 'Notion', 'logos:notion-icon'], ['steam', 'Steam', 'logos:steam'],
-  ['vscode', 'Visual Studio Code', 'logos:visual-studio-code'],
-  ['whatsapp', 'WhatsApp', 'logos:whatsapp-icon'],
-];
-
-const taskbar = document.getElementById('taskbar');
-[['logos:microsoft-windows-icon', 720], ['logos:visual-studio-code', 760], ['logos:figma', 800],
- ['logos:discord-icon', 840], ['logos:spotify-icon', 880]].forEach(([n, x]) => {
-  const d = I(n); d.classList.add('tb-app'); d.style.left = x + 'px';
-  d.style.width = d.style.height = '24px'; d.style.top = '12px'; taskbar.appendChild(d);
+// Taskbar.
+const bar = $('taskbar');
+[['logos:microsoft-windows-icon'], ['logos:visual-studio-code', 1], ['logos:figma'], ['logos:discord-icon', 1], ['logos:spotify-icon', 1]]
+  .forEach(([n, run], i) => css(el('app' + (run ? ' run' : ''), bar, icon(n)), { left: 700 + i * 44 }));
+const CHEV = { x: 1419, y: 976 };
+const chevHover = el('hover', bar); css(chevHover, { left: CHEV.x - 16, width: 32 });
+// Glyph and center of each icon: arrow, volume, wired network.
+const [arrow] = [['\uE971', CHEV.x], ['\uE995', 1462], ['\uE839', 1494]].map(([g, x]) => {
+  const e = el('glyph', bar, g); css(e, { left: x - 8 }); return e;
 });
-const chevHover = document.createElement('div'); chevHover.id = 'chevronHover'; document.getElementById('stage').appendChild(chevHover);
-[['fluent:chevron-up-16-regular', 1406], ['fluent:wifi-1-20-regular', 1446], ['fluent:speaker-2-16-regular', 1470],
- ['fluent:battery-8-20-regular', 1494]].forEach(([n, x]) => {
-  const d = I(n, '#fff'); d.classList.add('tray'); d.style.left = x + 'px'; taskbar.appendChild(d);
-});
-const clock = document.createElement('div'); clock.id = 'clock'; clock.innerHTML = '2:32 PM<br>12/10/2026'; taskbar.appendChild(clock);
+const clock = el('', bar, '14:32<br>21/12/2026'); clock.id = 'clock';
 
-const flyout = document.getElementById('flyout');
-Object.assign(flyout.style, { left: FLY.left + 'px', top: FLY.top + 'px', width: FLY.w + 'px', height: FLY.h + 'px' });
-const fItems = flyoutApps.map(([id, icon]) => {
-  const d = document.createElement('div'); d.className = 'fitem'; d.appendChild(I(icon)); flyout.appendChild(d);
-  return { id, el: d };
-});
-
-const mod = document.getElementById('mod');
-Object.assign(mod.style, { left: MOD.left + 'px', top: MOD.top + 'px', height: MOD.h + 'px' });
-const list = document.getElementById('list'); list.style.height = VIEW_H + 'px';
-const rows = []; let y = 0;
-function header(text) { const h = document.createElement('div'); h.className = 'hdr'; h.textContent = text;
-  h.dataset.y = y; list.appendChild(h); rows.push({ el: h, y, header: true }); y += HDR; }
-function row([id, name, icon]) {
-  const r = document.createElement('div'); r.className = 'row';
-  r.innerHTML = '<div class="tile"></div><div class="name"></div><div class="track"><div class="knob"></div></div>';
-  r.querySelector('.tile').appendChild(I(icon)); r.querySelector('.name').textContent = name;
-  list.appendChild(r); rows.push({ el: r, y, id }); y += ROW_H + GAP;
-}
-header('Running'); running.forEach(row); y += SECTION_GAP - GAP; header('Other apps'); others.forEach(row);
-const CONTENT_H = y - GAP;
-const thumb = document.getElementById('thumb');
-
-const cursor = document.getElementById('cursor');
-cursor.innerHTML = ICONS['material-symbols:arrow-selector-tool'];
-const badge = document.getElementById('badge');
-const caption = document.getElementById('caption');
-
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const easeOut = t => 1 - Math.pow(1 - t, 3);
-// Piecewise keyframes [[t, value], ...]; values are numbers or arrays.
-function track(keys, t, ease = easeInOut) {
-  if (t <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) {
-    const [t1, v1] = keys[i], [t0, v0] = keys[i - 1];
-    if (t <= t1) {
-      const k = ease((t - t0) / (t1 - t0));
-      return Array.isArray(v0) ? v0.map((a, j) => a + (v1[j] - a) * k) : v0 + (v1 - v0) * k;
-    }
-  }
-  return keys[keys.length - 1][1];
-}
-const step = (t, t0, dur) => clamp((t - t0) / dur, 0, 1);
-
-// Times in seconds.
-const rowCenter = id => { const r = rows.find(r => r.id === id);
-  return [MOD.left + MOD.w - 8 - 18 - 6, MOD.top + 62 + r.y + ROW_H / 2]; };
-const T = {
-  clickChevron: 1.3, rightClick: 3.6, offSlack: 5.4, offZoom: 6.7, clickAway: 8.2, closeFlyout: 10.6, end: 12.0,
+// Flyout and list, with the mod's own measurements.
+const CELL = 40, PAD = 8, COLS = 4;
+const FLY = { w: COLS * CELL + 2 * PAD, h: 2 * CELL + 2 * PAD };
+FLY.x = CHEV.x - FLY.w / 2; FLY.y = 952 - 12 - FLY.h;
+const LIST = { w: 320, h: 452 }; LIST.x = FLY.x + FLY.w - LIST.w; LIST.y = FLY.y - 8 - LIST.h;
+css($('flyout'), { left: FLY.x, top: FLY.y, width: FLY.w, height: FLY.h });
+css($('list'), { left: LIST.x, top: LIST.y });
+const A = {
+  discord: ['Discord', 'logos:discord-icon'], spotify: ['Spotify', 'logos:spotify-icon'], slack: ['Slack', 'logos:slack-icon'],
+  onedrive: ['Microsoft OneDrive', 'logos:microsoft-onedrive'], telegram: ['Telegram', 'logos:telegram'], dropbox: ['Dropbox', 'logos:dropbox'],
+  zoom: ['Zoom Workplace', 'logos:zoom-icon'], docker: ['Docker Desktop', 'logos:docker-icon'], figma: ['Figma', 'logos:figma'],
+  gdrive: ['Google Drive', 'logos:google-drive'], teams: ['Microsoft Teams', 'logos:microsoft-teams'], steam: ['Steam', 'logos:steam'], whatsapp: ['WhatsApp', 'logos:whatsapp-icon'],
 };
-const P = {
-  start: [820, 560], chevron: [CHEVRON.x + 2, CHEVRON.y + 1],
-  empty: [FLY.left + PAD + 3.5 * CELL, FLY.top + PAD + 1.5 * CELL - 4],
-  slack: rowCenter('slack'), zoom: rowCenter('zoom'),
-  away: [FLY.left + PAD + 3.4 * CELL, FLY.top + PAD + 1.6 * CELL],
+const inFlyout = ['discord', 'spotify', 'slack', 'onedrive', 'telegram', 'dropbox', 'zoom'];
+const cells = inFlyout.map(id => ({ id, e: el('cell', $('flyout'), icon(A[id][1])) }));
+// Discord's tray icon is white, unlike its app icon.
+cells[0].e.querySelectorAll('path').forEach(p => p.setAttribute('fill', '#fff'));
+const rows = {}; let y = 0;
+const section = (title, ids) => {
+  css(el('head', $('rows'), title), { top: y }); y += 28;
+  ids.forEach(id => { const e = el('row', $('rows'), `<div class="tile">${icon(A[id][1])}</div><span>${A[id][0]}</span><div class="sw"><i></i></div>`);
+    css(e, { top: y }); rows[id] = { e, y, sw: e.querySelector('.sw'), knob: e.querySelector('i') }; y += 42; });
+  y += 14;
 };
-const cursorKeys = [
-  [0.2, P.start], [1.15, P.chevron], [T.clickChevron + .8, P.chevron], [T.rightClick - .15, P.empty],
-  [T.rightClick + .7, P.empty], [T.offSlack - .2, P.slack], [T.offSlack + .5, P.slack],
-  [T.offZoom - .2, P.zoom], [T.offZoom + .5, P.zoom], [T.clickAway - .2, P.away],
-  [T.clickAway + .9, P.away], [T.closeFlyout - .15, P.chevron], [T.end, P.chevron],
-];
-const clicks = [
-  [T.clickChevron, P.chevron], [T.rightClick, P.empty, true], [T.offSlack, P.slack],
-  [T.offZoom, P.zoom], [T.clickAway, P.away], [T.closeFlyout, P.chevron],
-];
-// Camera: visible part of the stage as [x, y, width], 16:10. Moving between
-// frames is one zoom around a fixed point, never a slide.
-function frame(fx, fy, s) {
-  const w = 1600 / s, hgt = 1000 / s;
-  return [clamp(fx - w / 2, 0, 1600 - w), clamp(fy - hgt / 2, 0, 1000 - hgt), w];
+section('Running', ['discord', 'dropbox', 'onedrive', 'slack', 'spotify', 'telegram', 'zoom']);
+section('Other apps', ['docker', 'figma', 'gdrive', 'teams', 'steam', 'whatsapp']);
+css($('thumb'), { height: 370 * 378 / (y - 16) });
+$('cursor').innerHTML = ICONS['material-symbols:arrow-selector-tool'];
+
+// Timing, in seconds. The last one holds still, so the loop has a clear end.
+const T = { open: 1.35, off1: 3.3, off2: 4.75, away: 6.5, end: 8.4 };
+const sw = id => [LIST.x + LIST.w - 34, LIST.y + 64 + rows[id].y + 21];
+const P = { chev: [CHEV.x + 7, CHEV.y + 6], slack: sw('slack'), zoom: sw('zoom'), away: [LIST.x - 60, 806] };
+const path = [[.35, P.away], [T.open - .25, P.chev, 26], [T.open + .75, P.chev], [T.off1 - .2, P.slack, -34], [T.off1 + .55, P.slack],
+  [T.off2 - .2, P.zoom, 14], [T.off2 + .75, P.zoom], [T.away - .2, P.away, 30]];
+const clicks = [[T.open, 'right'], [T.off1, 'left'], [T.off2, 'left'], [T.away, 'left']];
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const at = (t, t0, d) => clamp((t - t0) / d);
+const inOut = k => k * k * k * (k * (6 * k - 15) + 10);
+const out = k => 1 - (1 - k) ** 4;
+const show = (t, a, b, f = .16) => Math.min(at(t, a, f), 1 - at(t, b - f, f));
+function pointer(t) {
+  let i = 1; while (i < path.length - 1 && t > path[i][0]) i++;
+  const [t0, a] = path[i - 1], [t1, b, bow = 0] = path[i], k = inOut(at(t, t0, t1 - t0)), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, s = Math.sin(k * Math.PI) * bow;
+  return [a[0] + (b[0] - a[0]) * k - (b[1] - a[1]) / n * s, a[1] + (b[1] - a[1]) * k + (b[0] - a[0]) / n * s];
 }
-const WIDE = frame(800, 500, 1), TRAY = frame(1400, 900, 2.2), LIST = frame(1300, 690, 1.55);
-const camKeys = [
-  [0, WIDE], [T.clickChevron + .1, WIDE], [T.clickChevron + 1.2, TRAY],
-  [T.rightClick + .15, TRAY], [T.rightClick + 1.0, LIST],
-  [T.clickAway + .5, LIST], [T.clickAway + 1.4, TRAY],
-  [T.closeFlyout - .4, TRAY], [T.closeFlyout + 1.1, WIDE], [T.end, WIDE],
-];
-function camera(t) {
-  let i = 1;
-  while (i < camKeys.length - 1 && t > camKeys[i][0]) i++;
-  const [t0, [x0, y0, w0]] = camKeys[i - 1], [t1, [x1, y1, w1]] = camKeys[i];
-  const e = easeInOut(clamp((t - t0) / (t1 - t0), 0, 1));
-  if (Math.abs(w1 - w0) < 1e-6) return [x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, w0];
-  // Geometric width change: even zoom speed.
-  const w = w0 * Math.pow(w1 / w0, e);
-  const px = (x0 * w1 - x1 * w0) / (w1 - w0), py = (y0 * w1 - y1 * w0) / (w1 - w0);
-  return [px - (px - x0) * w / w0, py - (py - y0) * w / w0, w];
-}
-const captions = [
-  [0.0, T.clickChevron + .5, 'Open the hidden icons menu'],
-  [T.rightClick - .9, T.offSlack - .4, 'Right-click its empty area'],
-  [T.offSlack - .4, T.clickAway, 'Turn apps off to hide their icons'],
-  [T.clickAway + .2, T.closeFlyout, 'No gaps left behind'],
-];
+
+// Visible part of the desktop: its bottom right corner.
+const S = 1.52, CX = 1600 - 1000 / S, CY = 1000 - 1000 / S;
+const px = (x, y) => [(x - CX) * S, (y - CY) * S];
+$('stage').style.transform = `translate(${-CX * S}px,${-CY * S}px) scale(${S})`;
+
+// [from, to, mouse button, text], always in the same place.
+const CAPTIONS = [[.2, T.off1 - .75, 'right', 'Right-click the arrow'], [T.off1 - .7, T.away - .55, 'left', 'Turn off any icon'],
+  [T.away - .5, T.end - 1, 'left', 'Click away to close']];
 
 function render(t) {
-  const [camX, camY, camW] = camera(t);
-  const s = 1600 / camW;
-  document.getElementById('stage').style.transform =
-    `translate(${-camX * s}px, ${-camY * s}px) scale(${s})`;
-  const toScreen = (x, y) => [(x - camX) * s, (y - camY) * s];
+  // The flyout slides out from behind the taskbar; the list rises and fades in.
+  const fo = out(at(t, T.open + .06, .26)), fc = at(t, T.away + .05, .14), fly = t > T.open + .06 && fc < 1;
+  css($('flyout'), { display: fly ? 'block' : 'none', opacity: 1 - fc, transform: `translateY(${(1 - fo) * (FLY.h + 14) + fc * 14}px)`,
+    clipPath: `inset(-40px -40px ${(1 - fo) * (FLY.h + 14) + fc * 14 - 12}px)` });
+  const lo = out(at(t, T.open + .16, .2)), lc = at(t, T.away + .03, .12), open = t > T.open + .16 && lc < 1;
+  css($('list'), { display: open ? 'block' : 'none', opacity: lo * (1 - lc * lc), transform: `translateY(${(1 - lo) * 14 + lc * lc * 6}px)` });
 
-  const fo = easeOut(step(t, T.clickChevron + .05, .2));
-  const fc = step(t, T.closeFlyout + .05, .12);
-  const flyVis = t >= T.clickChevron + .05 && fc < 1;
-  flyout.style.display = flyVis ? 'block' : 'none';
-  flyout.style.opacity = fo * (1 - fc);
-  flyout.style.transform = `translateY(${(1 - fo) * 14 + fc * 6}px)`;
-  chevHover.style.opacity = flyVis ? 1 : 0;
-
-  const off = { slack: step(t, T.offSlack + .05, .15), zoom: step(t, T.offZoom + .05, .15) };
-  const reflowSlack = easeInOut(step(t, T.offSlack + .2, .3));
-  const reflowZoom = easeInOut(step(t, T.offZoom + .2, .3));
-  fItems.forEach((it, i) => {
-    const idx0 = i;
-    const idx1 = idx0 - (i > 2 ? 1 : 0);              // after Slack (index 2)
-    const idx2 = idx1 - (i > 6 ? 1 : 0);              // after Zoom (index 6)
-    const xy = idx => [PAD + (idx % COLS) * CELL, PAD + Math.floor(idx / COLS) * CELL];
-    const [x0, y0] = xy(idx0), [x1, y1] = xy(idx1), [x2, y2] = xy(idx2);
-    it.el.style.left = (x0 + (x1 - x0) * reflowSlack + (x2 - x1) * reflowZoom) + 'px';
-    it.el.style.top = (y0 + (y1 - y0) * reflowSlack + (y2 - y1) * reflowZoom) + 'px';
-    it.el.style.opacity = it.id in off ? 1 - off[it.id] : 1;
+  const [mx, my] = pointer(t);
+  // The arrow turns to point down while the flyout is open.
+  arrow.style.transform = `rotate(${180 * (inOut(at(t, T.open + .06, .2)) - inOut(at(t, T.away + .05, .2)))}deg)`;
+  chevHover.style.opacity = fly || (Math.abs(mx - CHEV.x) < 16 && my > 956) ? 1 : 0;
+  const offAt = { slack: T.off1, zoom: T.off2 };
+  cells.forEach((c, i) => {
+    let shift = 0;
+    if (i > 2) shift += inOut(at(t, T.off1 + .16, .26));
+    const a = Math.floor(shift), f = shift - a, xy = n => [PAD + (n % COLS) * CELL, PAD + Math.floor(n / COLS) * CELL], p = xy(i - a), q = xy(i - a - 1);
+    const k = offAt[c.id] ? at(t, offAt[c.id] + .04, .14) : 0;
+    css(c.e, { left: p[0] + (q[0] - p[0]) * f, top: p[1] + (q[1] - p[1]) * f, opacity: 1 - k, transform: `scale(${1 - .3 * k})` });
   });
+  for (const id in rows) {
+    const r = rows[id], top = LIST.y + 64 + r.y, k = 1 - (offAt[id] ? inOut(at(t, offAt[id] + .02, .16)) : 0), d = 10 + 2 * k;
+    r.e.style.background = open && mx > LIST.x + 6 && mx < LIST.x + LIST.w - 6 && my >= top && my < top + 40 ? '#343434' : 'none';
+    css(r.sw, { background: `rgba(76,194,255,${k})`, boxShadow: `inset 0 0 0 1px rgba(154,154,154,${1 - k})` });
+    css(r.knob, { width: d, height: d, top: (18 - d) / 2, left: 4 + k * (28 - d), background: `rgb(${[0, 0, 0].map(() => 207 * (1 - k))})` });
+  }
 
-  const mo = easeOut(step(t, T.rightClick + .05, .18));
-  const mc = step(t, T.clickAway + .05, .12);
-  const modVis = t >= T.rightClick + .05 && mc < 1;
-  mod.style.display = modVis ? 'block' : 'none';
-  mod.style.opacity = mo * (1 - mc * mc);
-  mod.style.transform = `translateY(${(1 - mo) * 14 + mc * mc * 6}px)`;
+  // Pointer, click feedback and labels, at a constant size on screen.
+  const [sx, sy] = px(mx, my);
+  const hit = clicks.find(([c]) => t >= c - .12 && t < c + .5), k = hit ? at(t, hit[0], .42) : 0;
+  css($('cursor'), { left: sx - 8, top: sy - 3, transform: `scale(${hit ? 1 - .14 * clamp(1 - Math.abs(t - hit[0]) / .12) : 1})` });
+  const d = 16 + 42 * out(k);
+  css($('ring'), { display: hit && t >= hit[0] ? 'block' : 'none', left: sx - d / 2, top: sy - d / 2, width: d, height: d, opacity: (1 - k) * .9 });
 
-  const [px, py] = track(cursorKeys, t);
-  const [sx, sy] = toScreen(px, py);
-  cursor.style.left = (sx - 8) + 'px'; cursor.style.top = (sy - 3) + 'px';
-  let press = 0;
-  document.querySelectorAll('.ripple').forEach(r => r.remove());
-  clicks.forEach(([ct, [x, y], right]) => {
-    const k = (t - ct) / .45;
-    if (k >= 0 && k < 1) {
-      const r = document.createElement('div'); r.className = 'ripple';
-      const d = 14 + k * 46;
-      const [rx, ry] = toScreen(x, y);
-      Object.assign(r.style, { left: (rx - d / 2) + 'px', top: (ry - d / 2) + 'px', width: d + 'px', height: d + 'px',
-        opacity: 1 - k, borderColor: right ? ACCENT : 'rgba(255,255,255,.9)' });
-      document.getElementById('view').appendChild(r);
+  const now = CAPTIONS.find(([a, b]) => t >= a && t < b), caption = $('caption');
+  caption.style.display = now ? 'flex' : 'none';
+  if (now) {
+    const [a, b, button, text] = now;
+    if (caption.dataset.text !== text) {
+      caption.dataset.text = text;
+      caption.innerHTML = icon(`ph:mouse-${button}-click-duotone`) + `<span>${text}</span>`;
     }
-    press = Math.max(press, 1 - Math.abs(t - ct) / .12);
-  });
-  cursor.style.transform = `scale(${1 - .15 * clamp(press, 0, 1)})`;
-  const showBadge = t > T.rightClick - .35 && t < T.rightClick + .6;
-  badge.style.display = showBadge ? 'block' : 'none';
-  badge.textContent = 'Right-click';
-  badge.style.left = (sx + 22) + 'px'; badge.style.top = (sy + 24) + 'px';
-
-  rows.forEach(r => {
-    if (r.header) { r.el.style.top = r.y + 'px'; return; }
-    r.el.style.top = r.y + 'px';
-    const top = MOD.top + 62 + r.y, hovered = modVis && px > MOD.left + 6 && px < MOD.left + MOD.w - 6 &&
-      py >= top && py < top + ROW_H;
-    r.el.style.background = hovered ? '#343434' : 'transparent';
-    const k = 1 - (off[r.id] !== undefined ? easeInOut(off[r.id]) : 0);
-    const trackEl = r.el.querySelector('.track'), knob = r.el.querySelector('.knob');
-    trackEl.style.background = k > 0 ? `rgba(76,194,255,${k})` : 'transparent';
-    trackEl.style.border = `1px solid rgba(${154 + (76 - 154) * k},${154 + (194 - 154) * k},${154 + (255 - 154) * k},1)`;
-    const d = 10 + 2 * k;
-    Object.assign(knob.style, { width: d + 'px', height: d + 'px', marginTop: -d / 2 + 'px',
-      left: (3 + k * (36 - 8 - d)) + 'px',
-      background: `rgb(${207 * (1 - k)},${207 * (1 - k)},${207 * (1 - k)})` });
-  });
-  const tr = VIEW_H - 8, th = Math.max(24, tr * VIEW_H / CONTENT_H);
-  Object.assign(thumb.style, { top: (62 + 4) + 'px', height: th + 'px' });
-
-  const c = captions.find(([a, b]) => t >= a && t < b);
-  caption.style.display = c ? 'block' : 'none';
-  if (c) {
-    caption.textContent = c[2];
-    const fade = Math.min(1, (t - c[0]) / .25, (c[1] - t) / .25);
-    caption.style.opacity = clamp(fade, 0, 1);
+    caption.style.opacity = show(t, a, b, .2);
   }
 }
-window.render = render;
-window.DURATION = T.end;
+window.render = render; window.DURATION = T.end;
 render(0);
+// Plays by itself in a browser; #hold leaves render(t) to whoever records it.
+if (location.hash !== '#hold') (function loop(now) { render(now / 1000 % T.end); requestAnimationFrame(loop); })(0);
 </script>
 </body>
 </html>

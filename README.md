@@ -1,8 +1,8 @@
 # Tray Icon Toggle
 
-My hidden icons menu (the `^` next to the clock) kept filling up with icons I never click. Windows lets you move them between the taskbar and that menu, but not get rid of them, and the Windhawk mod I'd been using for this wanted each app's executable name typed into its settings. So I made this: right-click the menu, flip a switch, and the icon is gone.
+My hidden icons menu (the `^` next to the clock) kept filling up with icons I never click. Windows lets you move them between the taskbar and that menu, but not get rid of them, and the Windhawk mod I'd been using for this wanted each app's executable name typed into its settings. So I made this: right-click the arrow, flip a switch, and the icon is gone.
 
-![Demo](docs/demo.gif)
+<img src="docs/demo-1.1.gif" width="640" alt="Demo">
 
 ## How it works
 
@@ -40,4 +40,4 @@ Get it from the Windhawk mod catalog. If you'd rather try this version, create a
 
 The mod is released under the [GPL-3.0](LICENSE).
 
-The demo above is an animated mockup built from [`docs/demo/demo.html`](docs/demo/demo.html). Its icons come from [gilbarbara/logos](https://github.com/gilbarbara/logos) (CC0), [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT) and [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0), loaded through [Iconify](https://iconify.design). App logos belong to their owners and are only there to show what tray icons look like.
+The demo above is an animated mockup built from [`docs/demo/demo.html`](docs/demo/demo.html) by [`build.py`](docs/demo/build.py). Its icons come from [gilbarbara/logos](https://github.com/gilbarbara/logos) (CC0), [Phosphor](https://github.com/phosphor-icons/core) (MIT) and [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0), loaded through [Iconify](https://iconify.design). App logos belong to their owners and are only there to show what tray icons look like.
