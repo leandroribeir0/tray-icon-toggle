@@ -3091,10 +3091,13 @@ HRESULT WINAPI ChevronDataModel_OnIconClicked_Hook(void* pThis, void* args) {
         return ChevronDataModel_OnIconClicked_Original(pThis, args);
     }
 
-    bool flyoutOpen = FindFlyoutWindow() != nullptr;
+    HWND flyout = FindFlyoutWindow();
+    bool flyoutOpen = flyout != nullptr;
     bool listOpen = WasListOpen();
     Wh_Log(L"Right-click on the arrow: flyout=%d list=%d", flyoutOpen, listOpen);
     if (flyoutOpen && !listOpen) {
+        // This click took the focus from the flyout, which would soon close.
+        SetForegroundWindow(flyout);
         OpenWindow();
         return S_OK;
     }
