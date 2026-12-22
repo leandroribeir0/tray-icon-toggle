@@ -1,7 +1,21 @@
 // ==WindhawkMod==
 // @id              tray-icon-toggle
 // @name            Tray Icon Toggle
-// @description     Right-click the empty area of the "Show hidden icons" flyout to choose which tray icons it shows
+// @description     Right-click the hidden icons arrow (^) to choose which tray icons its menu shows
+// @description:es   Haz clic derecho en la flecha de iconos ocultos (^) para elegir qué iconos de la bandeja muestra su menú
+// @description:pt-BR Clique com o botão direito na seta dos ícones ocultos (^) para escolher quais ícones da bandeja aparecem no menu
+// @description:fr   Faites un clic droit sur la flèche des icônes cachées (^) pour choisir les icônes de la zone de notification affichées dans son menu
+// @description:de   Rechtsklick auf den Pfeil für ausgeblendete Symbole (^), um auszuwählen, welche Infobereichssymbole das Menü zeigt
+// @description:it   Fai clic destro sulla freccia delle icone nascoste (^) per scegliere quali icone dell’area di notifica mostrare nel menu
+// @description:nl   Klik met de rechtermuisknop op het pijltje voor verborgen pictogrammen (^) om te kiezen welke systeemvakpictogrammen het menu toont
+// @description:pl   Kliknij prawym przyciskiem strzałkę ukrytych ikon (^), aby wybrać, które ikony zasobnika pokazuje jej menu
+// @description:ru   Щёлкните правой кнопкой по стрелке скрытых значков (^), чтобы выбрать, какие значки области уведомлений показывать в меню
+// @description:uk   Клацніть правою кнопкою стрілку прихованих значків (^), щоб вибрати, які значки області сповіщень показувати в меню
+// @description:tr   Gizli simgeler okuna (^) sağ tıklayarak menüde hangi bildirim alanı simgelerinin görüneceğini seçin
+// @description:zh-CN 右键单击隐藏图标箭头 (^)，选择菜单中显示哪些托盘图标
+// @description:zh-TW 以滑鼠右鍵按一下隱藏圖示箭頭 (^)，選擇選單中要顯示哪些系統匣圖示
+// @description:ja   隠れているアイコンの矢印 (^) を右クリックして、メニューに表示するトレイ アイコンを選べます
+// @description:ko   숨겨진 아이콘 화살표(^)를 마우스 오른쪽 버튼으로 클릭해 메뉴에 표시할 트레이 아이콘을 선택하세요
 // @version         1.1
 // @author          Leandro Ribeiro
 // @homepage        https://leandroribeiro.dev/
@@ -22,7 +36,7 @@ My hidden icons menu (the `^` next to the clock) kept filling up with icons I
 never click. Windows lets you move them between the taskbar and that menu, but
 not get rid of them, and the Windhawk mod I'd been using for this wanted each
 app's executable name typed into its settings. So I made this: right-click the
-menu, flip a switch, and the icon is gone.
+arrow, flip a switch, and the icon is gone.
 
 ![Demo](https://raw.githubusercontent.com/LeandroRibeir0/tray-icon-toggle/main/docs/demo.gif)
 
