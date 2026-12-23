@@ -38,13 +38,6 @@ gone from the menu.
 
 ![Demo](https://raw.githubusercontent.com/LeandroRibeir0/tray-icon-toggle/main/docs/demo-1.2.gif)
 
-## Why I made it
-
-My hidden icons menu kept filling up with icons I never click. Windows lets you
-move them between the taskbar and that menu, but not get rid of them. The mod
-I'd been using for this wanted each app's executable name typed into its
-settings, so I made one where you just flip a switch.
-
 ## How to use it
 
 1. **Right-click the `^`.** The menu opens with a list of your apps next to it.
@@ -52,12 +45,11 @@ settings, so I made one where you just flip a switch.
    away.
 3. **Click anywhere else** to close it.
 
-To bring an icon back, open the list again and turn the app on. There's nothing
-to set up first.
-
 If the menu is already open, you can also right-click any empty spot in it.
 
-## What's in the list
+To bring an icon back, open the list again and turn the app on.
+
+### What's in the list
 
 **Running** has the apps in the menu right now. The ones you've hidden stay here
 too, so you can always bring them back.
@@ -77,15 +69,25 @@ in the tray. You can hide one of these before it even starts.
 
 ## Compatibility
 
-Windows 11 only. I use it on version 26H2 (build 26300).
-
-On versions older than 24H2, icons are matched by the app's name instead of its
-executable, which is less exact.
+Windows 11 only. I use it on version 26H2 (build 26300). On versions older than
+24H2, icons are matched by the app's name instead of its executable, which is
+less exact.
 
 The mod hooks into internal parts of the taskbar, so a Windows update can break
-it. If something stops working, please [open an
-issue](https://github.com/LeandroRibeir0/tray-icon-toggle/issues) and tell me
-your Windows version.
+it.
+
+## Something not working?
+
+[Report it with this form](https://github.com/LeandroRibeir0/tray-icon-toggle/issues/new?template=problem.yml).
+It asks for your Windows version and shows how to get the log, which usually
+points to the cause. You need a GitHub account to send it.
+
+## Why I made it
+
+My hidden icons menu kept filling up with icons I never click. Windows lets you
+move them between the taskbar and that menu, but not get rid of them. The mod
+I'd been using for this wanted each app's executable name typed into its
+settings, so I made one where you just flip a switch.
 
 ## Similar mods
 

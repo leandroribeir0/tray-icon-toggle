@@ -4,9 +4,9 @@ Choose which icons show up in the hidden icons menu, the one that opens from the
 
 <img src="docs/demo-1.1.gif" width="600" alt="Demo">
 
-## Why I made it
+## Installing
 
-My hidden icons menu kept filling up with icons I never click. Windows lets you move them between the taskbar and that menu, but not get rid of them. The mod I'd been using for this wanted each app's executable name typed into its settings, so I made one where you just flip a switch.
+Get it from the [Windhawk mod catalog](https://windhawk.net/mods/tray-icon-toggle). To try the code in this repository instead, create a new mod in Windhawk, paste in [`tray-icon-toggle.wh.cpp`](tray-icon-toggle.wh.cpp) and compile it.
 
 ## How to use it
 
@@ -14,11 +14,11 @@ My hidden icons menu kept filling up with icons I never click. Windows lets you 
 2. **Turn off the apps you don't want to see.** Their icons leave the menu right away.
 3. **Click anywhere else** to close it.
 
-To bring an icon back, open the list again and turn the app on. There's nothing to set up first.
-
 If the menu is already open, you can also right-click any empty spot in it.
 
-## What's in the list
+To bring an icon back, open the list again and turn the app on.
+
+### What's in the list
 
 **Running** has the apps in the menu right now. The ones you've hidden stay here too, so you can always bring them back.
 
@@ -34,11 +34,17 @@ If the menu is already open, you can also right-click any empty spot in it.
 
 ## Compatibility
 
-Windows 11 only. I use it on version 26H2 (build 26300).
+Windows 11 only. I use it on version 26H2 (build 26300). On versions older than 24H2, icons are matched by the app's name instead of its executable, which is less exact.
 
-On versions older than 24H2, icons are matched by the app's name instead of its executable, which is less exact.
+The mod hooks into internal parts of the taskbar, so a Windows update can break it.
 
-The mod hooks into internal parts of the taskbar, so a Windows update can break it. If something stops working, please [open an issue](https://github.com/LeandroRibeir0/tray-icon-toggle/issues) and tell me your Windows version.
+## Something not working?
+
+[Report it with this form](https://github.com/LeandroRibeir0/tray-icon-toggle/issues/new?template=problem.yml). It asks for your Windows version and shows how to get the log, which usually points to the cause. You need a GitHub account to send it.
+
+## Why I made it
+
+My hidden icons menu kept filling up with icons I never click. Windows lets you move them between the taskbar and that menu, but not get rid of them. The mod I'd been using for this wanted each app's executable name typed into its settings, so I made one where you just flip a switch.
 
 ## Similar mods
 
@@ -50,11 +56,7 @@ The mod hooks into internal parts of the taskbar, so a Windows update can break 
 
 The last two keep every icon within reach. This one is for the icons you never want to see.
 
-## Installing
-
-Get it from the Windhawk mod catalog. If you'd rather try this version, create a new mod in Windhawk, paste in [`tray-icon-toggle.wh.cpp`](tray-icon-toggle.wh.cpp) and compile it.
-
-## License
+## License and credits
 
 The mod is released under the [GPL-3.0](LICENSE).
 
