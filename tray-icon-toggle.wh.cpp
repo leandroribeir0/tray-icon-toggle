@@ -1,21 +1,21 @@
 // ==WindhawkMod==
 // @id              tray-icon-toggle
 // @name            Tray Icon Toggle
-// @description     Right-click the hidden icons arrow (^) to choose which tray icons its menu shows
-// @description:es   Haz clic derecho en la flecha de iconos ocultos (^) para elegir qué iconos de la bandeja muestra su menú
-// @description:pt-BR Clique com o botão direito na seta dos ícones ocultos (^) para escolher quais ícones da bandeja aparecem no menu
-// @description:fr   Faites un clic droit sur la flèche des icônes cachées (^) pour choisir les icônes de la zone de notification affichées dans son menu
-// @description:de   Rechtsklick auf den Pfeil für ausgeblendete Symbole (^), um auszuwählen, welche Infobereichssymbole das Menü zeigt
-// @description:it   Fai clic destro sulla freccia delle icone nascoste (^) per scegliere quali icone dell’area di notifica mostrare nel menu
-// @description:nl   Klik met de rechtermuisknop op het pijltje voor verborgen pictogrammen (^) om te kiezen welke systeemvakpictogrammen het menu toont
-// @description:pl   Kliknij prawym przyciskiem strzałkę ukrytych ikon (^), aby wybrać, które ikony zasobnika pokazuje jej menu
-// @description:ru   Щёлкните правой кнопкой по стрелке скрытых значков (^), чтобы выбрать, какие значки области уведомлений показывать в меню
-// @description:uk   Клацніть правою кнопкою стрілку прихованих значків (^), щоб вибрати, які значки області сповіщень показувати в меню
-// @description:tr   Gizli simgeler okuna (^) sağ tıklayarak menüde hangi bildirim alanı simgelerinin görüneceğini seçin
-// @description:zh-CN 右键单击隐藏图标箭头 (^)，选择菜单中显示哪些托盘图标
-// @description:zh-TW 以滑鼠右鍵按一下隱藏圖示箭頭 (^)，選擇選單中要顯示哪些系統匣圖示
-// @description:ja   隠れているアイコンの矢印 (^) を右クリックして、メニューに表示するトレイ アイコンを選べます
-// @description:ko   숨겨진 아이콘 화살표(^)를 마우스 오른쪽 버튼으로 클릭해 메뉴에 표시할 트레이 아이콘을 선택하세요
+// @description     Hide tray icons you never use from the hidden icons menu: right-click its arrow (^) and turn them off
+// @description:es   Quita del menú de iconos ocultos los iconos de la bandeja que nunca usas: haz clic derecho en la flecha (^) y desactívalos
+// @description:pt-BR Tire do menu de ícones ocultos os ícones da bandeja que você nunca usa: clique com o botão direito na seta (^) e desligue cada um
+// @description:fr   Retirez du menu des icônes cachées celles que vous n’utilisez jamais : faites un clic droit sur la flèche (^) et désactivez-les
+// @description:de   Entferne nie genutzte Infobereichssymbole aus dem Menü der ausgeblendeten Symbole: Rechtsklick auf den Pfeil (^) und ausschalten
+// @description:it   Togli dal menu delle icone nascoste quelle che non usi mai: fai clic destro sulla freccia (^) e disattivale
+// @description:nl   Haal systeemvakpictogrammen die je nooit gebruikt uit het menu met verborgen pictogrammen: klik met rechts op het pijltje (^) en zet ze uit
+// @description:pl   Usuń z menu ukrytych ikon te, których nigdy nie używasz: kliknij prawym przyciskiem strzałkę (^) i je wyłącz
+// @description:ru   Уберите из меню скрытых значков те, которыми не пользуетесь: щёлкните правой кнопкой по стрелке (^) и отключите их
+// @description:uk   Приберіть з меню прихованих значків ті, якими не користуєтеся: клацніть правою кнопкою стрілку (^) і вимкніть їх
+// @description:tr   Hiç kullanmadığınız simgeleri gizli simgeler menüsünden kaldırın: oka (^) sağ tıklayıp kapatın
+// @description:zh-CN 从隐藏图标菜单中去掉你从不使用的托盘图标：右键单击箭头 (^)，将其关闭即可
+// @description:zh-TW 從隱藏圖示選單中移除你從不使用的系統匣圖示：以滑鼠右鍵按一下箭頭 (^)，將其關閉即可
+// @description:ja   隠れているアイコンのメニューから、使わないトレイ アイコンを消せます。矢印 (^) を右クリックしてオフにするだけです
+// @description:ko   숨겨진 아이콘 메뉴에서 쓰지 않는 트레이 아이콘을 없애세요. 화살표(^)를 마우스 오른쪽 버튼으로 클릭하고 끄면 됩니다
 // @version         1.1
 // @author          Leandro Ribeiro
 // @homepage        https://leandroribeiro.dev/
