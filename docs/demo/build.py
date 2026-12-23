@@ -1,4 +1,4 @@
-"""Records demo.html into docs/demo-1.1.gif and docs/demo.mp4.
+"""Records demo.html into docs/demo-1.2.gif and docs/demo.mp4.
 
     pip install playwright && playwright install chromium
     python docs/demo/build.py                 the two files, in about two minutes
@@ -21,8 +21,8 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 FPS = 50          # the most that browsers respect in a GIF
-GIF = "demo-1.1.gif"
-GIF_SIZE = 1000
+GIF = "demo-1.2.gif"
+GIF_SIZE = 600    # a mod's page shows it at this size, or fills the width with more
 MP4_SIZE = 1200
 
 
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as frames:
     record(frames)
     ffmpeg(frames, "-vf",
            f"scale={GIF_SIZE}:-1:flags=area,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
-           "[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
+           "[b][p]paletteuse=dither=floyd_steinberg:diff_mode=rectangle",
            "-loop", 0, HERE.parent / GIF)
     ffmpeg(frames, "-vf", f"scale={MP4_SIZE}:-1:flags=area", "-c:v", "libx264", "-crf", 18, "-preset", "slow",
            "-pix_fmt", "yuv420p", "-movflags", "+faststart", HERE.parent / "demo.mp4")

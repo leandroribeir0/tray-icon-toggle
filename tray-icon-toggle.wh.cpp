@@ -32,66 +32,75 @@
 /*
 # Tray Icon Toggle
 
-My hidden icons menu (the `^` next to the clock) kept filling up with icons I
-never click. Windows lets you move them between the taskbar and that menu, but
-not get rid of them, and the Windhawk mod I'd been using for this wanted each
-app's executable name typed into its settings. So I made this: right-click the
-arrow, flip a switch, and the icon is gone.
+Choose which icons show up in the hidden icons menu, the one that opens from the
+`^` next to the clock. Right-click the arrow, turn an app off, and its icon is
+gone from the menu.
 
-![Demo](https://raw.githubusercontent.com/LeandroRibeir0/tray-icon-toggle/main/docs/demo-1.1.gif)
+![Demo](https://raw.githubusercontent.com/LeandroRibeir0/tray-icon-toggle/main/docs/demo-1.2.gif)
 
-## How it works
+## Why I made it
 
-Right-click the `^` and the hidden icons menu opens along with a list of your
-apps. If the menu is already open, you can also right-click any empty spot in it. Turn an app off and its icon leaves the menu right
-away; turn it back on and it returns. Click anywhere else to close the list.
+My hidden icons menu kept filling up with icons I never click. Windows lets you
+move them between the taskbar and that menu, but not get rid of them. The mod
+I'd been using for this wanted each app's executable name typed into its
+settings, so I made one where you just flip a switch.
 
-The apps you see in the menu at that moment come first, under "Running". Hidden
-ones stay in that group too, so you can always bring them back. Below them is
-every other app that has ever put an icon in the tray and is still installed,
-taken from the history Windows keeps. You can hide one of those before it even
-starts.
+## How to use it
 
-Each app shows up with its real name and icon instead of the tooltip text,
-since tooltips change all the time ("Connected", "Syncing", and so on). If a
-name is too long to fit, hover it to read the whole thing.
+1. **Right-click the `^`.** The menu opens with a list of your apps next to it.
+2. **Turn off the apps you don't want to see.** Their icons leave the menu right
+   away.
+3. **Click anywhere else** to close it.
 
-The "Safely Remove Hardware" and Bluetooth icons are in the list too, on Windows
-11 24H2 and newer.
+To bring an icon back, open the list again and turn the app on. There's nothing
+to set up first.
 
-## A few details
+If the menu is already open, you can also right-click any empty spot in it.
 
-When an icon is hidden, the others move over to fill its place, so the menu
-doesn't end up with gaps. The app itself keeps running normally.
+## What's in the list
 
-The list matches your Windows theme (light or dark) and accent color. It also
-uses your Windows display language if it's one of these: English, Spanish,
-Portuguese, French, German, Italian, Dutch, Polish, Russian, Ukrainian,
-Turkish, Chinese, Japanese or Korean. Anything else falls back to English.
+**Running** has the apps in the menu right now. The ones you've hidden stay here
+too, so you can always bring them back.
 
-This only touches the hidden icons menu. Icons that sit directly on the taskbar
-stay where they are, and you can still drag icons between the two places as
-usual.
+**Other apps** has everything else you have installed that has ever put an icon
+in the tray. You can hide one of these before it even starts.
 
-If you disable or uninstall the mod, every hidden icon comes back immediately.
+## Good to know
 
-I've tested it on Windows 11 26H2 (build 26300). It hooks into internal parts
-of the taskbar, so a big Windows update could break it. If that happens, please
-open an issue on
-[GitHub](https://github.com/LeandroRibeir0/tray-icon-toggle/issues).
+- Hiding an icon doesn't close the app. It keeps running as usual.
+- Only the hidden icons menu changes. Icons on the taskbar itself stay where they
+  are, and you can still drag icons between the two.
+- If you disable or uninstall the mod, every icon comes back right away.
+- The list follows your Windows theme, accent color and language. It's
+  translated into 15 languages and uses English for the rest.
+- It works with the taskbar on any side of the screen.
+
+## Compatibility
+
+Windows 11 only. I use it on version 26H2 (build 26300).
+
+On versions older than 24H2, icons are matched by the app's name instead of its
+executable, which is less exact.
+
+The mod hooks into internal parts of the taskbar, so a Windows update can break
+it. If something stops working, please [open an
+issue](https://github.com/LeandroRibeir0/tray-icon-toggle/issues) and tell me
+your Windows version.
 
 ## Similar mods
 
-[Disable Tray Icons](https://windhawk.net/mods/disable-tray-icons) stops the
-listed apps from creating tray icons at all, so they're gone from the taskbar
-too, and you type each executable name in its settings. Tray Icon Toggle only
-touches the hidden icons menu, and you pick apps from a list.
+[Disable Tray Icons](https://windhawk.net/mods/disable-tray-icons) stops an app
+from creating its icon at all, so it's gone from the taskbar too. You type the
+executable names in its settings.
 
 [System Tray Folders](https://windhawk.net/mods/system-tray-folders) sorts the
-icons in the same menu into folders, and [Nested Tray
-Drawer](https://windhawk.net/mods/nested-tray-drawer) moves the ones you drag
-onto its arrow into a second drawer. Both keep every icon reachable; this mod
-is for the ones you never want to see.
+icons in the same menu into folders.
+
+[Nested Tray Drawer](https://windhawk.net/mods/nested-tray-drawer) moves the icons
+you drag onto its arrow into a second drawer.
+
+The last two keep every icon within reach. This one is for the icons you never
+want to see.
 */
 // ==/WindhawkModReadme==
 
