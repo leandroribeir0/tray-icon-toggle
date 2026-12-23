@@ -1,0 +1,48 @@
+name: Report a problem
+description: Something in the mod doesn't work as it should
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell me what you did, what you expected, and what happened instead. A screenshot helps if it's something you can see.
+      placeholder: I right-clicked the arrow and the hidden icons menu opened, but the list didn't.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win + R, type `winver` and press Enter. I need the version and the OS build.
+      placeholder: 26H2 (OS Build 26300.1234)
+    validations:
+      required: true
+  - type: input
+    id: mod
+    attributes:
+      label: Mod version
+      description: It's on the mod's page in Windhawk.
+      placeholder: "1.1"
+    validations:
+      required: true
+  - type: input
+    id: other-mods
+    attributes:
+      label: Other taskbar or tray mods you use
+      description: Two mods that change the same menu can get in each other's way.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Optional, but it's often what shows the cause. Windhawk doesn't save it, so it has to be on while the problem happens:
+
+        1. In Windhawk, open Tray Icon Toggle and go to the **Advanced** tab.
+        2. Under **Debug logging**, choose **Mod logs**, then click **Show log output**.
+        3. With that window open, disable the mod and enable it again.
+        4. Make the problem happen, then copy the text and paste it here.
+        5. Set **Debug logging** back to **None**.
+
+        Issues are public, so read the text before you post it. It can include lines from other mods.
+      render: text
