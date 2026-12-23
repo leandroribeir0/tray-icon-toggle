@@ -3025,8 +3025,22 @@ void KillRefilterTimers() {
     g_refilterTimers.clear();
 }
 
+// A click on the arrow to repeat if the flyout closes in spite of it. XAML thread only.
+[[clang::no_destroy]] winrt::com_ptr<IUnknown> g_arrow, g_arrowClick;
+UINT_PTR g_reopenTimer;
+
+void KillReopenTimer() {
+    if (g_reopenTimer) {
+        KillTimer(nullptr, g_reopenTimer);
+    }
+    g_reopenTimer = 0;
+    g_arrow = nullptr;
+    g_arrowClick = nullptr;
+}
+
 void DetachFlyout() {
     KillRefilterTimers();
+    KillReopenTimer();
     DetachFilter();
     if (auto root = g_flyoutRoot.get()) {
         root.RemoveHandler(UIElement::RightTappedEvent(), g_rightTappedHandler);
@@ -3118,13 +3132,31 @@ using IconClickedEventArgs_put_IsSecondaryAction_t = HRESULT(WINAPI*)(void* pThi
 IconClickedEventArgs_put_IsSecondaryAction_t
     IconClickedEventArgs_put_IsSecondaryAction;
 
+using ChevronDataModel_OnIconClicked_t = HRESULT(WINAPI*)(void* pThis, void* args);
+ChevronDataModel_OnIconClicked_t ChevronDataModel_OnIconClicked_Original;
+
+HRESULT PassOnAsLeftClick(void* pThis, void* args) {
+    IconClickedEventArgs_put_IsSecondaryAction(args, false);
+    HRESULT hr = ChevronDataModel_OnIconClicked_Original(pThis, args);
+    IconClickedEventArgs_put_IsSecondaryAction(args, true);
+    return hr;
+}
+
+void CALLBACK ReopenTimerProc(HWND, UINT, UINT_PTR, DWORD) {
+    auto arrow = std::move(g_arrow), click = std::move(g_arrowClick);
+    KillReopenTimer();
+    if (!FindFlyoutWindow()) {
+        g_openListOnShow = true;
+        PassOnAsLeftClick(arrow.get(), click.get());
+    }
+}
+
 // Any click on the arrow. Windows ignores the right button: pass it on as the
 // left one, which opens the flyout, and open the list along with it. With both
 // already open, it closes them, as the left button does.
-using ChevronDataModel_OnIconClicked_t = HRESULT(WINAPI*)(void* pThis, void* args);
-ChevronDataModel_OnIconClicked_t ChevronDataModel_OnIconClicked_Original;
 HRESULT WINAPI ChevronDataModel_OnIconClicked_Hook(void* pThis, void* args) {
     g_openListOnShow = false;
+    KillReopenTimer();
     bool secondary = false;
     // The getter and setter are only safe on the implementation they're from.
     if (g_unloading || !args || !g_iconClickedEventArgsVftable ||
@@ -3139,21 +3171,23 @@ HRESULT WINAPI ChevronDataModel_OnIconClicked_Hook(void* pThis, void* args) {
     HWND flyout = FindFlyoutWindow();
     bool flyoutOpen = flyout != nullptr;
     bool listOpen = WasListOpen();
+    g_dismissedAt = 0;  // the next click is another one
     Wh_Log(L"Right-click on the arrow: flyout=%d list=%d", flyoutOpen, listOpen);
     if (flyoutOpen && !listOpen) {
-        // This click took the focus from the flyout, which would soon close.
+        // This click took the focus from the flyout, which would soon close. If the
+        // button was held for long, it's closing already: open it again then.
         SetForegroundWindow(flyout);
         OpenWindow();
+        g_arrow.copy_from((IUnknown*)pThis);
+        g_arrowClick.copy_from((IUnknown*)args);
+        g_reopenTimer = SetTimer(nullptr, g_reopenTimer, 250, ReopenTimerProc);
         return S_OK;
     }
     if (!flyoutOpen && listOpen) {
         return S_OK;  // the press of this click has just closed both
     }
     g_openListOnShow = !flyoutOpen;
-    IconClickedEventArgs_put_IsSecondaryAction(args, false);
-    HRESULT hr = ChevronDataModel_OnIconClicked_Original(pThis, args);
-    IconClickedEventArgs_put_IsSecondaryAction(args, true);
-    return hr;
+    return PassOnAsLeftClick(pThis, args);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3268,6 +3302,11 @@ bool HookSystemTray(HMODULE module) {
     if (!WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks))) {
         Wh_Log(L"Couldn't hook the system tray");
         return false;
+    }
+    if (!ChevronDataModel_OnIconClicked_Original || !g_iconClickedEventArgsVftable ||
+        !IconClickedEventArgs_get_IsSecondaryAction ||
+        !IconClickedEventArgs_put_IsSecondaryAction) {
+        Wh_Log(L"Right-clicking the arrow won't work: its symbols weren't found");
     }
     return true;
 }
