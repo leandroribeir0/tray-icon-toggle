@@ -1361,6 +1361,8 @@ Controls::ItemsControl FindItemsControl(DependencyObject const& obj,
     return nullptr;
 }
 
+winrt::weak_ref<UIElement> g_flyoutRoot;  // XAML thread only
+
 ////////////////////////////////////////////////////////////////////////////////
 // The app behind each flyout icon, as Windows names it (AppFriendlyName).
 // Based on System Tray Folders by Ris Peng (GPL-3.0).
@@ -1448,8 +1450,21 @@ void ReadIconPath(void* nativeIcon, IconIdentity& icon) {
     NotificationAreaIconIdentity_Destroy(buffer);
 }
 
-// XAML thread only.
+// Properties of Windows' own types, which aren't in its public metadata. XAML thread
+// only.
 [[clang::no_destroy]] Markup::IXamlMember g_configurationMember{nullptr};
+[[clang::no_destroy]] Markup::IXamlMember g_overflowIconsMember{nullptr};
+
+// The property's value, or nullptr when this version of Windows doesn't have it.
+wf::IInspectable GetProperty(Markup::IXamlMember& member, PCWSTR type, PCWSTR name,
+                             wf::IInspectable const& object) {
+    if (!member) {
+        auto provider = Application::Current().try_as<Markup::IXamlMetadataProvider>();
+        auto xamlType = provider ? provider.GetXamlType(type) : nullptr;
+        member = xamlType ? xamlType.GetMember(name) : nullptr;
+    }
+    return member ? member.GetValue(object) : nullptr;
+}
 
 // An interface of an internal type, only if it's backed by the expected
 // implementation, which makes calling that implementation's getters safe.
@@ -1481,19 +1496,10 @@ IconIdentity ReadIconIdentity(wf::IInspectable const& viewModel) {
         return icon;
     }
     try {
-        if (!g_configurationMember) {
-            auto provider =
-                Application::Current().try_as<Markup::IXamlMetadataProvider>();
-            auto type = provider ? provider.GetXamlType(L"SystemTray.IconViewModel")
-                                 : nullptr;
-            g_configurationMember = type ? type.GetMember(L"Configuration") : nullptr;
-            if (!g_configurationMember) {
-                return icon;
-            }
-        }
         auto configuration = QueryVerifiedInterface(
-            g_configurationMember.GetValue(viewModel), g_iconConfigurationIid,
-            g_iconConfigurationVftable);
+            GetProperty(g_configurationMember, L"SystemTray.IconViewModel",
+                        L"Configuration", viewModel),
+            g_iconConfigurationIid, g_iconConfigurationVftable);
         if (!configuration) {
             return icon;
         }
@@ -1546,7 +1552,7 @@ struct Filter {
     winrt::weak_ref<Controls::ItemsControl> itemsControl;
     ItemVector original{nullptr};
     ItemVector filtered{nullptr};
-    wf::IInspectable originalLocal{nullptr};  // local value or binding
+    Data::Binding binding{nullptr};  // of the grid to the original, if any
     winrt::event_token vectorChangedToken{};
     int64_t sourceChangedToken = 0;
     bool settingSource = false;
@@ -1685,16 +1691,33 @@ void UnhookOriginal() {
     }
 }
 
+// The icons as Windows lists them. Not what the grid shows: that may be the list of
+// another mod, which goes away along with it.
+ItemVector WindowsList(UIElement const& overflow, Controls::ItemsControl const& ic) {
+    ItemVector list{nullptr};
+    try {
+        list = GetProperty(g_overflowIconsMember,
+                           L"SystemTray.NotificationAreaOverflow", L"OverflowIcons",
+                           overflow)
+                   .try_as<ItemVector>();
+    } catch (...) {
+        Wh_Log(L"Reading the flyout's icons failed");
+    }
+    return list ? list : ic.ItemsSource().try_as<ItemVector>();
+}
+
 bool TakeOriginal(Controls::ItemsControl const& ic) {
-    auto original = ic.ItemsSource().try_as<ItemVector>();
+    auto overflow = g_flyoutRoot.get();
+    auto original = overflow ? WindowsList(overflow, ic) : nullptr;
     if (!original) {
         Wh_Log(L"Unexpected flyout item list");
         return false;
     }
     UnhookOriginal();
     g_filter->original = original;
-    g_filter->originalLocal =
-        ic.ReadLocalValue(Controls::ItemsControl::ItemsSourceProperty());
+    auto expression =
+        ic.GetBindingExpression(Controls::ItemsControl::ItemsSourceProperty());
+    g_filter->binding = expression ? expression.ParentBinding() : nullptr;
     g_filter->vectorChangedToken = original.VectorChanged(
         [](auto const&, auto const&) { Refilter(); });
     return true;
@@ -1714,8 +1737,11 @@ void EnsureFilter(UIElement const& overflow) {
         g_filter.reset();
         return;
     }
-    g_filter->filtered =
-        winrt::single_threaded_observable_vector<wf::IInspectable>();
+    // XAML's own list, and not one of this module's: another mod may still have it when
+    // this one unloads. It works for as long as its owner lives, so the grid keeps that.
+    Controls::ItemsControl owner;
+    g_filter->filtered = owner.Items();
+    ic.Resources().Insert(winrt::box_value(WH_MOD_ID), owner);
     g_filter->sourceChangedToken = ic.RegisterPropertyChangedCallback(
         Controls::ItemsControl::ItemsSourceProperty(),
         [](DependencyObject const& sender, DependencyProperty const&) {
@@ -1741,11 +1767,8 @@ void DetachFilter() {
             auto property = Controls::ItemsControl::ItemsSourceProperty();
             ic.UnregisterPropertyChangedCallback(property,
                                                  g_filter->sourceChangedToken);
-            auto local = g_filter->originalLocal;
-            if (auto binding = local.try_as<Data::BindingExpression>()) {
-                ic.SetBinding(property, binding.ParentBinding());
-            } else if (local && local != DependencyProperty::UnsetValue()) {
-                ic.SetValue(property, local);
+            if (g_filter->binding) {
+                ic.SetBinding(property, g_filter->binding);
             } else {
                 ic.ItemsSource(g_filter->original);
             }
@@ -2971,7 +2994,6 @@ void OpenWindow() {
 
 std::vector<UINT_PTR> g_refilterTimers;  // XAML thread only
 
-winrt::weak_ref<UIElement> g_flyoutRoot;
 wf::IInspectable g_rightTappedHandler{nullptr};
 
 // Right-click on the flyout's empty area opens the window.
@@ -3012,6 +3034,7 @@ void DetachFlyout() {
     g_flyoutRoot = nullptr;
     g_rightTappedHandler = nullptr;
     g_configurationMember = nullptr;
+    g_overflowIconsMember = nullptr;
 }
 
 std::atomic<bool> g_inShow;
