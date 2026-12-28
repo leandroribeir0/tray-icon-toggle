@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as frames:
     record(frames)
     ffmpeg(frames, "-vf",
            f"scale={GIF_SIZE}:-1:flags=area,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
-           "[b][p]paletteuse=dither=floyd_steinberg:diff_mode=rectangle",
+           "[b][p]paletteuse=dither=floyd_steinberg",
            "-loop", 0, HERE.parent / GIF)
     ffmpeg(frames, "-vf", f"scale={MP4_SIZE}:-1:flags=area", "-c:v", "libx264", "-crf", 18, "-preset", "slow",
            "-pix_fmt", "yuv420p", "-movflags", "+faststart", HERE.parent / "demo.mp4")

@@ -24,18 +24,24 @@
   #clock { position: absolute; right: 16px; top: 8px; font-size: 12px; line-height: 16px; text-align: right; }
   #flyout { position: absolute; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.36); z-index: 3; }
   .cell { position: absolute; width: 40px; height: 40px; padding: 11px; }
-  #list { position: absolute; width: 320px; height: 452px; border-radius: 8px; overflow: hidden; z-index: 4; background: #2c2c2c;
+  /* The list, with the mod's own measurements and colors. */
+  #list { position: absolute; width: 320px; border-radius: 8px; overflow: hidden; z-index: 4; background: #2c2c2c;
     box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 12px 32px rgba(0,0,0,.42); }
-  #list h1 { position: absolute; left: 16px; top: 12px; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
-  #list p { position: absolute; left: 16px; top: 37px; margin: 0; font-size: 11.5px; line-height: 16px; color: #a8a8a8; }
-  #rows { position: absolute; left: 0; right: 0; top: 64px; height: 378px; overflow: hidden; }
-  .head { position: absolute; left: 16px; height: 24px; display: flex; align-items: flex-end; font-size: 11.5px; line-height: 16px; font-weight: 600; color: #a8a8a8; }
-  .row { position: absolute; left: 6px; right: 6px; height: 40px; border-radius: 6px; font-size: 13px; line-height: 40px; }
-  .tile { position: absolute; left: 10px; top: 6px; width: 28px; height: 28px; border-radius: 8px; background: #3b3b3b; padding: 5px; }
-  .row span { position: absolute; left: 48px; }
-  .sw { position: absolute; right: 10px; top: 11px; width: 36px; height: 18px; border-radius: 9px; }
+  #top { position: absolute; left: 0; right: 0; top: 0; height: 73px; background: #1f1f1f; }
+  #top path { fill: #2c2c2c; }
+  #list h1 { position: absolute; left: 16px; top: 0; margin: 0; font: 600 12px/36px "Segoe UI Variable Small", "Segoe UI", sans-serif; }
+  #reset { position: absolute; right: 10px; top: 10px; width: 16px; height: 16px; }
+  .tab { position: absolute; top: 39px; width: 152px; text-align: center; font-size: 14px; line-height: 34px; color: #b8b8b8; }
+  .tab.on { font-weight: 600; color: #fff; }
+  #list p { position: absolute; left: 16px; top: 85px; margin: 0; font: 12px/16px "Segoe UI Variable Small", "Segoe UI", sans-serif; color: #b8b8b8; }
+  #rows { position: absolute; left: 12px; right: 12px; top: 109px; border-radius: 7px; overflow: hidden; background: rgba(255,255,255,.05); }
+  #rows::after { content: ""; position: absolute; inset: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.085); }
+  .row { position: relative; height: 44px; font-size: 14px; line-height: 44px; }
+  .row + .row { box-shadow: inset 0 1px rgba(255,255,255,.085); }
+  .tile { position: absolute; left: 13px; top: 13px; width: 18px; height: 18px; }
+  .row span { position: absolute; left: 46px; }
+  .sw { position: absolute; right: 12px; top: 12px; width: 40px; height: 20px; border-radius: 10px; }
   .sw i { position: absolute; border-radius: 50%; }
-  #thumb { position: absolute; right: 3px; top: 68px; width: 3px; border-radius: 2px; background: rgba(168,168,168,.47); }
   .over { position: absolute; z-index: 20; }
   #cursor { width: 36px; height: 36px; transform-origin: 8px 3px; z-index: 30; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
   #cursor path { fill: #fff; stroke: #1b1b1b; stroke-width: 1.2px; stroke-linejoin: round; paint-order: stroke; }
@@ -51,7 +57,12 @@
     <img id="wall" src="wall.jpg" alt="">
     <div id="taskbar"></div>
     <div id="flyout" class="acrylic"></div>
-    <div id="list"><h1>Tray icons</h1><p>Turn off to hide from the hidden icons menu</p><div id="rows"></div><div id="thumb"></div></div>
+    <div id="list">
+      <div id="top"><svg width="320" height="73"><path d="M2 73a6 6 0 0 0 6-6V46a7 7 0 0 1 7-7h138a7 7 0 0 1 7 7v21a6 6 0 0 0 6 6z"/></svg></div>
+      <h1>Tray Icon Toggle</h1><div id="reset"></div>
+      <div class="tab on" style="left: 8px">Running</div><div class="tab" style="left: 160px">Other apps</div>
+      <p>Turn off to hide</p><div id="rows"></div>
+    </div>
   </div>
   <div id="ring" class="over ring"></div>
   <div id="caption" class="over"></div>
@@ -75,47 +86,57 @@ const [arrow] = [['\uE971', CHEV.x], ['\uE995', 1462], ['\uE839', 1494]].map(([g
 });
 const clock = el('', bar, '14:32<br>21/12/2026'); clock.id = 'clock';
 
-// Flyout and list, with the mod's own measurements.
-const CELL = 40, PAD = 8, COLS = 4;
-const FLY = { w: COLS * CELL + 2 * PAD, h: 2 * CELL + 2 * PAD };
+// Flyout and list, with their real measurements.
+const CELL = 40, PAD = 5, COLS = 5, ROW = 44;
+const inFlyout = ['discord', 'spotify', 'slack', 'onedrive', 'telegram', 'dropbox', 'zoom'];
+const running = ['discord', 'dropbox', 'onedrive', 'slack', 'spotify', 'telegram', 'zoom'];
+const flyout = icons => ({ w: Math.min(icons, COLS) * CELL + 2 * PAD, h: Math.ceil(icons / COLS) * CELL + 2 * PAD });
+const FLY = flyout(inFlyout.length);
 FLY.x = CHEV.x - FLY.w / 2; FLY.y = 952 - 12 - FLY.h;
-const LIST = { w: 320, h: 452 }; LIST.x = FLY.x + FLY.w - LIST.w; LIST.y = FLY.y - 8 - LIST.h;
-css($('flyout'), { left: FLY.x, top: FLY.y, width: FLY.w, height: FLY.h });
-css($('list'), { left: LIST.x, top: LIST.y });
+const LIST = { w: 320, h: 109 + running.length * ROW + 12 }; LIST.x = FLY.x + FLY.w - LIST.w; LIST.y = FLY.y - 8 - LIST.h;
+css($('list'), { height: LIST.h });
 const A = {
   discord: ['Discord', 'logos:discord-icon'], spotify: ['Spotify', 'logos:spotify-icon'], slack: ['Slack', 'logos:slack-icon'],
   onedrive: ['Microsoft OneDrive', 'logos:microsoft-onedrive'], telegram: ['Telegram', 'logos:telegram'], dropbox: ['Dropbox', 'logos:dropbox'],
-  zoom: ['Zoom Workplace', 'logos:zoom-icon'], docker: ['Docker Desktop', 'logos:docker-icon'], figma: ['Figma', 'logos:figma'],
-  gdrive: ['Google Drive', 'logos:google-drive'], teams: ['Microsoft Teams', 'logos:microsoft-teams'], steam: ['Steam', 'logos:steam'], whatsapp: ['WhatsApp', 'logos:whatsapp-icon'],
+  zoom: ['Zoom Workplace', 'logos:zoom-icon'],
 };
-const inFlyout = ['discord', 'spotify', 'slack', 'onedrive', 'telegram', 'dropbox', 'zoom'];
 const cells = inFlyout.map(id => ({ id, e: el('cell', $('flyout'), icon(A[id][1])) }));
-// Discord's tray icon is white, unlike its app icon.
-cells[0].e.querySelectorAll('path').forEach(p => p.setAttribute('fill', '#fff'));
-const rows = {}; let y = 0;
-const section = (title, ids) => {
-  css(el('head', $('rows'), title), { top: y }); y += 28;
-  ids.forEach(id => { const e = el('row', $('rows'), `<div class="tile">${icon(A[id][1])}</div><span>${A[id][0]}</span><div class="sw"><i></i></div>`);
-    css(e, { top: y }); rows[id] = { e, y, sw: e.querySelector('.sw'), knob: e.querySelector('i') }; y += 42; });
-  y += 14;
-};
-section('Running', ['discord', 'dropbox', 'onedrive', 'slack', 'spotify', 'telegram', 'zoom']);
-section('Other apps', ['docker', 'figma', 'gdrive', 'teams', 'steam', 'whatsapp']);
-css($('thumb'), { height: 370 * 378 / (y - 16) });
+const rows = {};
+running.forEach((id, i) => {
+  const e = el('row', $('rows'), `<div class="tile">${icon(A[id][1])}</div><span>${A[id][0]}</span><div class="sw"><i></i></div>`);
+  rows[id] = { e, y: 109 + i * ROW, sw: e.querySelector('.sw'), knob: e.querySelector('i'), tile: e.querySelector('.tile'), name: e.querySelector('span') };
+});
+// Discord's tray icon is white.
+for (const e of [cells[0].e, rows.discord.tile]) e.querySelectorAll('path').forEach(p => p.setAttribute('fill', '#fff'));
+$('reset').innerHTML = icon('lucide:undo-2');
 $('cursor').innerHTML = ICONS['material-symbols:arrow-selector-tool'];
 
 // Timing, in seconds. The last one holds still, so the loop has a clear end.
-const T = { open: 1.35, off1: 3.3, off2: 4.75, away: 6.5, end: 8.4 };
-const sw = id => [LIST.x + LIST.w - 34, LIST.y + 64 + rows[id].y + 21];
-const P = { chev: [CHEV.x + 7, CHEV.y + 6], slack: sw('slack'), zoom: sw('zoom'), away: [LIST.x - 60, 806] };
-const path = [[.35, P.away], [T.open - .25, P.chev, 26], [T.open + .75, P.chev], [T.off1 - .2, P.slack, -34], [T.off1 + .55, P.slack],
-  [T.off2 - .2, P.zoom, 14], [T.off2 + .75, P.zoom], [T.away - .2, P.away, 30]];
-const clicks = [[T.open, 'right'], [T.off1, 'left'], [T.off2, 'left'], [T.away, 'left']];
+const T = { open: 1.35, off1: 3.2, off2: 4.4, off3: 5.5, away: 7.4, end: 9.3 };
+const offAt = { slack: T.off1, telegram: T.off2, zoom: T.off3 };
+// Each icon that goes, Windows sizes the flyout at once and the list slides after it.
+const steps = Object.values(offAt).map((off, i) => {
+  const a = flyout(inFlyout.length - i), b = flyout(inFlyout.length - i - 1);
+  return { t: off + .04, size: b, dx: (b.w - a.w) / 2, dy: a.h - b.h };
+});
+const slid = (key, n) => steps.slice(0, n).reduce((sum, s) => sum + s[key], 0);
+const sw = (id, n = 0) => [LIST.x + LIST.w - 40 + slid('dx', n), LIST.y + rows[id].y + 24 + slid('dy', n)];
+const P = { chev: [CHEV.x + 7, CHEV.y + 6], slack: sw('slack'), telegram: sw('telegram'), zoom: sw('zoom', 2), away: [LIST.x - 60, 806] };
+const path = [[.35, P.away], [T.open - .25, P.chev, 26], [T.open + .75, P.chev], [T.off1 - .2, P.slack, -34], [T.off1 + .45, P.slack],
+  [T.off2 - .2, P.telegram, 14], [T.off2 + .4, P.telegram], [T.off3 - .2, P.zoom, 8], [T.off3 + .65, P.zoom], [T.away - .7, P.away, 30]];
+const clicks = [[T.open, 'right'], [T.off1, 'left'], [T.off2, 'left'], [T.off3, 'left'], [T.away, 'left']];
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const at = (t, t0, d) => clamp((t - t0) / d);
 const inOut = k => k * k * k * (k * (6 * k - 15) + 10);
 const out = k => 1 - (1 - k) ** 4;
+// The curves of Windows, as in the mod.
+const bezier = (x1, y1, x2, y2) => x => {
+  const f = (a, b, k) => 3 * a * k * (1 - k) ** 2 + 3 * b * k * k * (1 - k) + k ** 3;
+  let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const k = (lo + hi) / 2; f(x1, x2, k) < x ? lo = k : hi = k; }
+  return f(y1, y2, lo);
+};
+const enter = bezier(0, 0, 0, 1), move = bezier(.55, .55, 0, 1), flip = bezier(.1, .9, .2, 1);
 const show = (t, a, b, f = .16) => Math.min(at(t, a, f), 1 - at(t, b - f, f));
 function pointer(t) {
   let i = 1; while (i < path.length - 1 && t > path[i][0]) i++;
@@ -134,29 +155,32 @@ const CAPTIONS = [[.2, T.off1 - .75, 'right', 'Right-click the arrow'], [T.off1 
 
 function render(t) {
   // The flyout slides out from behind the taskbar; the list rises and fades in.
-  const fo = out(at(t, T.open + .06, .26)), fc = at(t, T.away + .05, .14), fly = t > T.open + .06 && fc < 1;
-  css($('flyout'), { display: fly ? 'block' : 'none', opacity: 1 - fc, transform: `translateY(${(1 - fo) * (FLY.h + 14) + fc * 14}px)`,
-    clipPath: `inset(-40px -40px ${(1 - fo) * (FLY.h + 14) + fc * 14 - 12}px)` });
-  const lo = out(at(t, T.open + .16, .2)), lc = at(t, T.away + .03, .12), open = t > T.open + .16 && lc < 1;
-  css($('list'), { display: open ? 'block' : 'none', opacity: lo * (1 - lc * lc), transform: `translateY(${(1 - lo) * 14 + lc * lc * 6}px)` });
+  const gone = steps.filter(s => t >= s.t).length, { w, h } = gone ? steps[gone - 1].size : FLY;
+  const slide = key => steps.reduce((sum, s) => sum + s[key] * move(at(t, s.t, .167)), 0);
+  const fo = enter(at(t, T.open + .06, .25)), fc = at(t, T.away + .05, .14), fly = t > T.open + .06 && fc < 1, down = (1 - fo) * (h + 14) + fc * 14;
+  css($('flyout'), { display: fly ? 'block' : 'none', left: CHEV.x - w / 2, top: FLY.y + FLY.h - h, width: w, height: h, opacity: 1 - fc, transform: `translateY(${down}px)`, clipPath: `inset(-40px -40px ${down - 12}px)` });
+  const lt = T.open + .12, lc = T.away + .03, open = t > lt && t < lc + .083, left = LIST.x + slide('dx'), top = LIST.y + slide('dy');
+  css($('list'), { display: open ? 'block' : 'none', left, top, opacity: at(t, lt, .083) - at(t, lc, .083), transform: `translateY(${20 * (1 - enter(at(t, lt, .25))) + 8 * enter(at(t, lc, .167))}px)` });
 
   const [mx, my] = pointer(t);
   // The arrow turns to point down while the flyout is open.
   arrow.style.transform = `rotate(${180 * (inOut(at(t, T.open + .06, .2)) - inOut(at(t, T.away + .05, .2)))}deg)`;
   chevHover.style.opacity = fly || (Math.abs(mx - CHEV.x) < 16 && my > 956) ? 1 : 0;
-  const offAt = { slack: T.off1, zoom: T.off2 };
-  cells.forEach((c, i) => {
-    let shift = 0;
-    if (i > 2) shift += inOut(at(t, T.off1 + .16, .26));
-    const a = Math.floor(shift), f = shift - a, xy = n => [PAD + (n % COLS) * CELL, PAD + Math.floor(n / COLS) * CELL], p = xy(i - a), q = xy(i - a - 1);
-    const k = offAt[c.id] ? at(t, offAt[c.id] + .04, .14) : 0;
-    css(c.e, { left: p[0] + (q[0] - p[0]) * f, top: p[1] + (q[1] - p[1]) * f, opacity: 1 - k, transform: `scale(${1 - .3 * k})` });
+  const staying = cells.filter(c => !(t >= offAt[c.id] + .04));
+  cells.forEach(c => {
+    const n = staying.indexOf(c);
+    css(c.e, { display: n < 0 ? 'none' : 'block', left: PAD + (n % COLS) * CELL, top: PAD + Math.floor(n / COLS) * CELL });
   });
+  // There's something to reset once an icon is hidden.
+  $('reset').style.opacity = .35 + .65 * at(t, T.off1, .083);
   for (const id in rows) {
-    const r = rows[id], top = LIST.y + 64 + r.y, k = 1 - (offAt[id] ? inOut(at(t, offAt[id] + .02, .16)) : 0), d = 10 + 2 * k;
-    r.e.style.background = open && mx > LIST.x + 6 && mx < LIST.x + LIST.w - 6 && my >= top && my < top + 40 ? '#343434' : 'none';
-    css(r.sw, { background: `rgba(76,194,255,${k})`, boxShadow: `inset 0 0 0 1px rgba(154,154,154,${1 - k})` });
-    css(r.knob, { width: d, height: d, top: (18 - d) / 2, left: 4 + k * (28 - d), background: `rgb(${[0, 0, 0].map(() => 207 * (1 - k))})` });
+    const r = rows[id], y = top + r.y, off = offAt[id] ?? 99, on = 1 - at(t, off, .083), shown = 1 - at(t, off, .167), k = 1 - flip(at(t, off, .367));
+    const hover = open && mx > left + 12 && mx < left + LIST.w - 12 && my >= y && my < y + ROW, d = hover ? 14 : 12, m = (20 - d) / 2;
+    r.e.style.background = hover ? 'rgba(255,255,255,.04)' : 'none';
+    css(r.tile, { filter: `grayscale(${1 - shown})`, opacity: .45 + .55 * shown });
+    r.name.style.opacity = .6 + .4 * shown;
+    r.sw.style.background = `rgba(76,194,255,${on})`; r.sw.style.boxShadow = `inset 0 0 0 1px rgba(154,154,154,${1 - on})`;
+    css(r.knob, { width: d, height: d, top: m, left: m + (40 - 2 * m - d) * k, background: `rgb(${[0, 0, 0].map(() => 207 * (1 - on))})` });
   }
 
   // Pointer, click feedback and labels, at a constant size on screen.
