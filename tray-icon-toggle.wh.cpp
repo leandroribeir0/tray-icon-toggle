@@ -933,6 +933,7 @@ struct IconIdentity {
     std::wstring slot;
     std::wstring appName;  // the name Windows keeps for the icon's app
     std::wstring labels;   // accessible names and tooltips: "|Discord|tip:..."
+    bool retried = false;  // looked for its labels again, as they came up empty
 
     bool empty() const { return path.empty() && appName.empty() && labels.empty(); }
 };
@@ -1147,6 +1148,11 @@ bool IsHidden(std::wstring const& key) {
     return IsHiddenLocked(key);
 }
 
+bool AnyHidden() {
+    SharedLock lock(g_lock);
+    return !g_hidden.empty();
+}
+
 bool ShouldHideIcon(IconIdentity const& icon) {
     SharedLock lock(g_lock);
     std::wstring key = AppForIconLocked(icon);
@@ -1272,9 +1278,10 @@ bool IsIconView(DependencyObject const& obj) {
     return cls == L"SystemTray.NotifyIconView" || cls == L"SystemTray.IconView";
 }
 
-bool HasIconViewAncestor(DependencyObject obj) {
+// Icons have a right-click of their own, and so may a button that another mod adds.
+bool HasOwnRightClick(DependencyObject obj) {
     for (; obj; obj = Media::VisualTreeHelper::GetParent(obj)) {
-        if (IsIconView(obj)) {
+        if (IsIconView(obj) || obj.try_as<Controls::Button>()) {
             return true;
         }
     }
@@ -1563,6 +1570,9 @@ struct Filter {
     Data::Binding binding{nullptr};  // of the grid to the original, if any
     winrt::event_token vectorChangedToken{};
     int64_t sourceChangedToken = 0;
+    bool shown = false;
+    bool opening = false;
+    ULONGLONG deadline = 0;  // for the list of another mod to follow this one
     bool settingSource = false;
     bool minSizeSet = false;
     // Identity per item. Labels come from the item's view, so they're kept
@@ -1583,26 +1593,41 @@ IconIdentity const* CachedIcon(wf::IInspectable const& item) {
     return nullptr;
 }
 
+// Labels only matter for icons matched by name, when the app name isn't enough.
+bool LacksLabels(IconIdentity const& icon) {
+    if (!icon.labels.empty() || !(icon.path.empty() || g_adoptGuesses)) {
+        return false;
+    }
+    SharedLock lock(g_lock);
+    return AppForNamesLocked(icon).empty();
+}
+
 void RefreshIcons() {
     auto ic = g_filter->itemsControl.get();
     if (!ic) {
         return;
     }
+    // Another mod may have moved icons out of this grid, where their labels are read:
+    // show them all again for that, for a new icon and once more as the flyout opens.
+    bool canShowAll = ic.ItemsSource() != g_filter->filtered && AnyHidden();
+    bool opening = std::exchange(g_filter->opening, false);
     std::vector<std::pair<wf::IInspectable, IconIdentity>> next;
     std::vector<IconIdentity> current;
     for (auto const& item : g_filter->original) {
         IconIdentity icon = ReadIconIdentity(item);
-        // The labels only matter for icons matched by name.
-        bool needsLabels = icon.path.empty() || g_adoptGuesses;
-        if (auto container = needsLabels ? ic.ContainerFromItem(item) : nullptr) {
+        if (auto container = LacksLabels(icon) ? ic.ContainerFromItem(item) : nullptr) {
             ForEachIconView(container, [&icon](FrameworkElement const& view) {
                 icon.labels = IconLabels(view);
             });
         }
-        if (icon.labels.empty()) {
-            if (auto cached = CachedIcon(item)) {
-                icon.labels = cached->labels;
-            }
+        auto cached = CachedIcon(item);
+        if (icon.labels.empty() && cached) {
+            icon.labels = cached->labels;
+        }
+        icon.retried = cached && cached->retried;
+        if (canShowAll && LacksLabels(icon) && (!cached || (opening && !icon.retried))) {
+            icon.retried = cached;
+            g_filter->shown = false;
         }
         if (!icon.empty()) {
             current.push_back(icon);
@@ -1616,18 +1641,22 @@ void RefreshIcons() {
 }
 
 // Makes the list equal to desired touching only the items that differ, so the
-// icons that stay aren't built again (which makes them all blink).
-void SyncItems(ItemVector const& list, std::vector<wf::IInspectable> const& desired) {
+// icons that stay aren't built again (which makes them all blink). Returns whether
+// any did.
+bool SyncItems(ItemVector const& list, std::vector<wf::IInspectable> const& desired) {
     if (!list.Size() || desired.empty()) {
-        if (list.Size() != desired.size()) {
-            list.ReplaceAll(desired);
+        if (list.Size() == desired.size()) {
+            return false;
         }
-        return;
+        list.ReplaceAll(desired);
+        return true;
     }
+    bool changed = false;
     for (uint32_t i = list.Size(); i-- > 0;) {
         if (std::find(desired.begin(), desired.end(), list.GetAt(i)) ==
             desired.end()) {
             list.RemoveAt(i);
+            changed = true;
         }
     }
     for (uint32_t i = 0; i < desired.size(); i++) {
@@ -1638,7 +1667,9 @@ void SyncItems(ItemVector const& list, std::vector<wf::IInspectable> const& desi
             list.RemoveAt(from);
         }
         list.InsertAt(i, desired[i]);
+        changed = true;
     }
+    return changed;
 }
 
 // With every icon hidden, the flyout would shrink to nothing, leaving no spot
@@ -1657,26 +1688,73 @@ void KeepClickable(Controls::ItemsControl const& ic, bool isEmpty) {
     }
 }
 
+void Refilter();
+void RefilterIn(UINT ms);
+bool AnyMouseButtonDown();
+bool TakeOriginal(Controls::ItemsControl const& ic, bool gridIsWindows = false);
+
+// Another mod may put off its update until these are over.
+bool IsMenuOrDragOn() {
+    GUITHREADINFO info{sizeof(info)};
+    return AnyMouseButtonDown() || (GetGUIThreadInfo(0, &info) &&
+                                    info.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE));
+}
+
 void RebuildFilter() {
     std::vector<wf::IInspectable> desired;
+    bool lacksLabels = false;
     for (auto const& item : g_filter->original) {
         auto icon = CachedIcon(item);
         if (!icon || icon->empty() || !ShouldHideIcon(*icon)) {
             desired.push_back(item);
         }
+        lacksLabels |= icon && LacksLabels(*icon);
     }
 
     auto filtered = g_filter->filtered;
-    SyncItems(filtered, desired);
+    bool changed = SyncItems(filtered, desired);
 
     auto ic = g_filter->itemsControl.get();
-    if (ic) {
-        KeepClickable(ic, desired.empty() && g_filter->original.Size() > 0);
+    if (!ic) {
+        return;
     }
-    if (ic && ic.ItemsSource() != filtered) {
-        g_filter->settingSource = true;
-        ic.ItemsSource(filtered);
-        g_filter->settingSource = false;
+    KeepClickable(ic, desired.empty() && g_filter->original.Size() > 0);
+
+    auto source = ic.ItemsSource();
+    if (g_filter->shown && source != g_filter->original) {
+        // Another mod may show a list of its own, made from this one. It can stay for as
+        // long as it follows this one: with no other icons, and replaced on a change.
+        bool behind = source != filtered &&
+                      (g_filter->deadline || changed || !source ||
+                       !std::ranges::all_of(ic.Items(), [&desired](auto const& item) {
+                           return std::ranges::find(desired, item) != desired.end();
+                       }));
+        if (!behind) {
+            g_filter->deadline = 0;
+            return;
+        }
+        if (!g_filter->deadline || IsMenuOrDragOn()) {
+            constexpr UINT kTimeToFollow = 1500;
+            g_filter->deadline = GetTickCount64() + kTimeToFollow;
+            RefilterIn(kTimeToFollow + 50);
+        }
+        if (GetTickCount64() < g_filter->deadline) {
+            return;
+        }
+        g_filter->shown = false;
+        TakeOriginal(ic, true);
+        Refilter();
+        return;
+    }
+    g_filter->settingSource = true;
+    ic.ItemsSource(filtered);
+    g_filter->settingSource = false;
+    g_filter->shown = true;
+    g_filter->deadline = 0;
+    if (lacksLabels) {
+        // Read them now: another mod may be about to move some icons out of this grid.
+        ic.UpdateLayout();
+        Refilter();
     }
 }
 
@@ -1689,6 +1767,7 @@ void Refilter() {
         RebuildFilter();
     } catch (...) {
         Wh_Log(L"Refilter failed");
+        g_filter->settingSource = false;
     }
 }
 
@@ -1701,7 +1780,8 @@ void UnhookOriginal() {
 
 // The icons as Windows lists them. Not what the grid shows: that may be the list of
 // another mod, which goes away along with it.
-ItemVector WindowsList(UIElement const& overflow, Controls::ItemsControl const& ic) {
+ItemVector WindowsList(UIElement const& overflow, Controls::ItemsControl const& ic,
+                       bool gridIsWindows) {
     ItemVector list{nullptr};
     try {
         list = GetProperty(g_overflowIconsMember,
@@ -1711,12 +1791,24 @@ ItemVector WindowsList(UIElement const& overflow, Controls::ItemsControl const& 
     } catch (...) {
         Wh_Log(L"Reading the flyout's icons failed");
     }
-    return list ? list : ic.ItemsSource().try_as<ItemVector>();
+    if (list) {
+        return list;
+    }
+    // Then it's the grid's, unless another mod seems to have made that one from the list
+    // there was: fewer icons, and none of them new.
+    auto known = g_filter->original;
+    list = ic.ItemsSource().try_as<ItemVector>();
+    uint32_t index;
+    bool isPart = known && (!list || (!gridIsWindows && list.Size() < known.Size() &&
+                                      std::ranges::all_of(list, [&](auto const& item) {
+                                          return known.IndexOf(item, index);
+                                      })));
+    return isPart ? known : list;
 }
 
-bool TakeOriginal(Controls::ItemsControl const& ic) {
+bool TakeOriginal(Controls::ItemsControl const& ic, bool gridIsWindows) {
     auto overflow = g_flyoutRoot.get();
-    auto original = overflow ? WindowsList(overflow, ic) : nullptr;
+    auto original = overflow ? WindowsList(overflow, ic, gridIsWindows) : nullptr;
     if (!original) {
         Wh_Log(L"Unexpected flyout item list");
         return false;
@@ -1760,6 +1852,7 @@ void EnsureFilter(UIElement const& overflow) {
             // Windows replaced the list: filter the new one.
             auto ic = sender.as<Controls::ItemsControl>();
             if (ic.ItemsSource() != g_filter->filtered && TakeOriginal(ic)) {
+                g_filter->deadline = 0;
                 Refilter();
             }
         });
@@ -1781,6 +1874,12 @@ void DetachFilter() {
             } else {
                 ic.ItemsSource(g_filter->original);
             }
+            // A mod that unloads next may put the filtered list back: from here on, it's
+            // the same as Windows' own.
+            ic.Resources()
+                .Lookup(winrt::box_value(WH_MOD_ID))
+                .as<Controls::ItemsControl>()
+                .ItemsSource(g_filter->original);
         }
     } catch (...) {
         Wh_Log(L"Restoring the flyout failed");
@@ -3602,7 +3701,7 @@ void AttachFlyout(UIElement const& overflow) {
         g_rightTappedHandler = winrt::box_value(Input::RightTappedEventHandler(
             [](auto const&, Input::RightTappedRoutedEventArgs const& e) {
                 auto source = e.OriginalSource().try_as<DependencyObject>();
-                if (!g_unloading && source && !HasIconViewAncestor(source)) {
+                if (!g_unloading && source && !HasOwnRightClick(source)) {
                     e.Handled(true);
                     OpenWindow();
                 }
@@ -3660,6 +3759,12 @@ void CALLBACK RefilterTimerProc(HWND, UINT, UINT_PTR id, DWORD) {
     }
 }
 
+void RefilterIn(UINT ms) {
+    if (UINT_PTR id = SetTimer(nullptr, 0, ms, RefilterTimerProc)) {
+        g_refilterTimers.push_back(id);
+    }
+}
+
 // While Show positions the flyout, it measures the overflow control: filter
 // right before that, so the flyout opens at the right size.
 using NotificationAreaOverflow_Measure_t =
@@ -3672,6 +3777,9 @@ void WINAPI NotificationAreaOverflow_Measure_Hook(void* pThis,
             if (auto overflow = reinterpret_cast<wf::IInspectable const*>(pThis)
                                     ->try_as<UIElement>()) {
                 AttachFlyout(overflow);
+                if (g_filter) {
+                    g_filter->opening = true;
+                }
                 Refilter();
             }
         } catch (...) {
@@ -3704,11 +3812,8 @@ void WINAPI OverflowXamlIslandManager_Show_Hook(void* pThis,
     }
     if (!g_unloading) {
         // New icons get their labels only once laid out: check again then.
-        for (UINT ms : {60u, 400u}) {
-            if (UINT_PTR id = SetTimer(nullptr, 0, ms, RefilterTimerProc)) {
-                g_refilterTimers.push_back(id);
-            }
-        }
+        RefilterIn(60);
+        RefilterIn(400);
     }
 }
 
