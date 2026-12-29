@@ -1,0 +1,17 @@
+name: Share an idea or feedback
+description: Suggest a feature or tell me what you think of the mod
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or feedback
+      description: A new feature, something you'd change, or just what you think of the mod. You can add a picture too.
+      placeholder: It would be nice if the list could...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would it help you?
+      description: Optional, for ideas. Tell me what you're trying to do, as there may already be a way.

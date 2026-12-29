@@ -45,6 +45,10 @@ The mod hooks into internal parts of the taskbar, so a Windows update can break 
 
 [Report it with this form](https://github.com/LeandroRibeir0/tray-icon-toggle/issues/new?template=problem.yml). It asks for your Windows version and shows how to get the log, which usually points to the cause. You need a GitHub account to send it.
 
+## Have an idea?
+
+[Share it with this form](https://github.com/LeandroRibeir0/tray-icon-toggle/issues/new?template=suggestion.yml). You can suggest a feature or just tell me what you think of the mod. You need a GitHub account for this one too.
+
 ## Why I made it
 
 My hidden icons menu kept filling up with icons I never click. Windows lets you move them between the taskbar and that menu, but not get rid of them. The mod I'd been using for this wanted each app's executable name typed into its settings, so I made one where you just flip a switch.
@@ -57,7 +61,9 @@ My hidden icons menu kept filling up with icons I never click. Windows lets you 
 
 [Nested Tray Drawer](https://windhawk.net/mods/nested-tray-drawer) moves the icons you drag onto its arrow into a second drawer.
 
-The last two keep every icon within reach. This one is for the icons you never want to see. Those two change the same menu as this one, so use one at a time.
+The last two keep every icon within reach. This one is for the icons you never want to see.
+
+I tested this mod together with Nested Tray Drawer 0.1.14. If you have a problem using both, [report it](https://github.com/LeandroRibeir0/tray-icon-toggle/issues/new?template=problem.yml). With System Tray Folders, use one at a time.
 
 ## License and credits
 
