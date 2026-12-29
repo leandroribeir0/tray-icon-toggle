@@ -1823,11 +1823,27 @@ bool TakeOriginal(Controls::ItemsControl const& ic, bool gridIsWindows) {
     return true;
 }
 
+Controls::ItemsControl FindIconGrid(UIElement const& overflow) {
+    if (auto named = FindElement(overflow, L"OverflowItemsControl")) {
+        return named.try_as<Controls::ItemsControl>();
+    }
+    // Windows 11 23H2 doesn't name it.
+    if (auto root =
+            FindElement(overflow, L"OverflowRootGrid").try_as<Controls::Panel>()) {
+        for (auto const& child : root.Children()) {
+            if (winrt::get_class_name(child) ==
+                winrt::name_of<Controls::ItemsControl>()) {
+                return child.as<Controls::ItemsControl>();
+            }
+        }
+    }
+    return nullptr;
+}
+
 void DetachFilter();
 
 void EnsureFilter(UIElement const& overflow) {
-    auto ic = FindElement(overflow, L"OverflowItemsControl")
-                  .try_as<Controls::ItemsControl>();
+    auto ic = FindIconGrid(overflow);
     if (!ic || (g_filter && g_filter->itemsControl.get() == ic)) {
         return;
     }
