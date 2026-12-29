@@ -31,7 +31,8 @@ The list has two tabs.
 - Hiding an icon doesn't close the app. It keeps running as usual.
 - Only the hidden icons menu changes. Icons on the taskbar itself stay where they are, and you can still drag icons between the two.
 - If you disable or uninstall the mod, every icon comes back right away.
-- The list follows your Windows theme, accent color, language and animation settings. It comes in 15 languages and uses English for the rest.
+- The list follows your Windows theme, accent color, language and animation settings. You can also choose the theme and the language yourself in the mod's settings. It comes in 15 languages and uses English for the rest.
+- If the list opens when you don't mean it to, the settings can make the right-click work only while you hold Ctrl, Shift or Alt.
 - It works with the taskbar on any side of the screen.
 
 ## Compatibility
